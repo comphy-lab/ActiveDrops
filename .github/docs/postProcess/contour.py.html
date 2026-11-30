@@ -340,6 +340,7 @@
           }, 100); // Short delay to ensure DOM is ready
       });
   </script>
+  <meta name="comphy-docs-sanitiser" content="1">
 </head>
 <body id="top">
 <script>
@@ -436,223 +437,218 @@ window.baseDomain = "https://comphy-lab.org/ActiveDrops";
                 </div>
                 
                 <h1 id="contour.py">contour.py</h1>
-                <p>Render per-snapshot panels of the species
-                concentration, the deformation-rate norm and the speed
-                for one ActiveDrops case, in parallel over
-                snapshots.</p>
-                <p>Run from <code>postProcess/</code> with a case
-                directory that contains
-                <code>intermediate/snapshot-&lt;t&gt;</code> files:</p>
-                <div class="code-block-container"><pre><code>python3 contour.py --caseToProcess ../simulationCases/c1000 --cpus 4</code></pre></div>
-                <p>The <code>getFacets</code> and <code>getData</code>
-                helpers are compiled once with <code>qcc</code> before
-                any snapshot is processed; workers share the read-only
-                executables. Frames are named by the snapshot time so
-                serial and parallel runs produce the same set.</p>
-                <h2 id="author">Author</h2>
-                <p>Vatsal Sanjay Email: vatsal.sanjay@comphy-lab.org
-                Computational Multiphase Physics (CoMPhy) Lab, Durham
-                University Last updated: Sep 9, 2026</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> subprocess <span class="im">as</span> sp</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.gridspec <span class="im">as</span> gridspec</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.collections <span class="im">import</span> LineCollection</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.ticker <span class="im">import</span> StrMethodFormatter</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> multiprocessing <span class="im">as</span> mp</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> functools <span class="im">import</span> partial</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> argparse</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> shutil</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>matplotlib.rcParams[<span class="st">&#39;font.family&#39;</span>] <span class="op">=</span> <span class="st">&#39;serif&#39;</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Use LaTeX text rendering only when a latex executable is available; otherwise mathtext.</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>matplotlib.rcParams[<span class="st">&#39;text.usetex&#39;</span>] <span class="op">=</span> shutil.which(<span class="st">&#39;latex&#39;</span>) <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> execute_process(exe):</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> sp.Popen(exe, stdout<span class="op">=</span>sp.PIPE, stderr<span class="op">=</span>sp.PIPE)</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    stdout, stderr <span class="op">=</span> p.communicate()</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> stderr.decode(<span class="st">&quot;utf-8&quot;</span>).split(<span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compile_helpers(helpers<span class="op">=</span>(<span class="st">&quot;getFacets&quot;</span>, <span class="st">&quot;getData&quot;</span>)):</span></code></pre></div></div>
-                <p>Compile the Basilisk snapshot readers once, before
-                any snapshot is processed.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> shutil.which(<span class="st">&quot;qcc&quot;</span>):</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>        sys.exit(<span class="st">&quot;qcc not found; source the repository .project_config first.&quot;</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># qcc resolves its intermediate files relative to the working directory, so</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co"># compile with relative names from the postProcess directory.</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    here <span class="op">=</span> os.path.dirname(os.path.abspath(<span class="va">__file__</span>))</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> helpers:</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        src <span class="op">=</span> os.path.join(here, <span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">.c&quot;</span>)</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        exe <span class="op">=</span> os.path.join(here, name)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> os.path.exists(exe) <span class="kw">and</span> os.path.getmtime(exe) <span class="op">&gt;=</span> os.path.getmtime(src):</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        cmd <span class="op">=</span> [<span class="st">&quot;qcc&quot;</span>, <span class="st">&quot;-O2&quot;</span>, <span class="st">&quot;-Wall&quot;</span>, <span class="st">&quot;-disable-dimensions&quot;</span>, <span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">.c&quot;</span>, <span class="st">&quot;-o&quot;</span>, name, <span class="st">&quot;-lm&quot;</span>]</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;Compiling:&quot;</span>, <span class="st">&quot; &quot;</span>.join(cmd), flush<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        sp.check_call(cmd, cwd<span class="op">=</span>here)</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_segs(place):</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    temp2 <span class="op">=</span> execute_process([<span class="st">&quot;./getFacets&quot;</span>, place])</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    segs <span class="op">=</span> []</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    temp2 <span class="op">=</span> <span class="bu">list</span>(<span class="bu">filter</span>(<span class="va">None</span>, temp2))</span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># getFacets prints segment endpoints in pairs of lines; ignore a trailing odd line.</span></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> n1 <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">len</span>(temp2) <span class="op">-</span> <span class="dv">1</span>, <span class="dv">2</span>):</span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        temp3 <span class="op">=</span> temp2[n1].split()</span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        temp4 <span class="op">=</span> temp2[n1<span class="op">+</span><span class="dv">1</span>].split()</span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(temp3) <span class="op">&lt;</span> <span class="dv">2</span> <span class="kw">or</span> <span class="bu">len</span>(temp4) <span class="op">&lt;</span> <span class="dv">2</span>:</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        x1, y1 <span class="op">=</span> <span class="bu">map</span>(<span class="bu">float</span>, temp3[:<span class="dv">2</span>])</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>        x2, y2 <span class="op">=</span> <span class="bu">map</span>(<span class="bu">float</span>, temp4[:<span class="dv">2</span>])</span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>        segs.append(((x1, y1), (x2, y2)))</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> segs</span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_field_values(place, xmin, xmax, ymin, ymax, ny):</span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>    temp2 <span class="op">=</span> <span class="bu">list</span>(<span class="bu">filter</span>(<span class="va">None</span>, execute_process([<span class="st">&quot;./getData&quot;</span>, place, <span class="bu">str</span>(xmin), <span class="bu">str</span>(ymin), <span class="bu">str</span>(xmax), <span class="bu">str</span>(ymax), <span class="bu">str</span>(ny)])))</span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [line.split() <span class="cf">for</span> line <span class="kw">in</span> temp2]</span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> rows <span class="kw">or</span> <span class="bu">any</span>(<span class="bu">len</span>(r) <span class="op">!=</span> <span class="dv">5</span> <span class="cf">for</span> r <span class="kw">in</span> rows) <span class="kw">or</span> <span class="bu">len</span>(rows) <span class="op">%</span> ny <span class="op">!=</span> <span class="dv">0</span>:</span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> np.array(rows, dtype<span class="op">=</span><span class="bu">float</span>)</span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>    nx <span class="op">=</span> data.shape[<span class="dv">0</span>] <span class="op">//</span> ny</span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>    X <span class="op">=</span> data[:,<span class="dv">0</span>].reshape((nx, ny)).transpose()</span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>    Y <span class="op">=</span> data[:,<span class="dv">1</span>].reshape((nx, ny)).transpose()</span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>    T <span class="op">=</span> data[:,<span class="dv">2</span>].reshape((nx, ny)).transpose()</span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>    D2 <span class="op">=</span> data[:,<span class="dv">3</span>].reshape((nx, ny)).transpose()</span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    Vel <span class="op">=</span> data[:,<span class="dv">4</span>].reshape((nx, ny)).transpose()</span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> X, Y, T, D2, Vel, nx</span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_graphics(t, name, xmin, xmax, ymin, ymax, segs, T, D2, Vel):</span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>    fig, axs <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">19.20</span>, <span class="fl">10.80</span>))</span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Common attributes for all subplots</span></span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> ax <span class="kw">in</span> axs:</span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>        rect <span class="op">=</span> matplotlib.patches.Rectangle((xmin, ymin), xmax<span class="op">-</span>xmin, ymax<span class="op">-</span>ymin, linewidth<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">&#39;k&#39;</span>, facecolor<span class="op">=</span><span class="st">&#39;none&#39;</span>)</span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>        ax.add_patch(rect)</span>
-<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>        line_segments <span class="op">=</span> LineCollection(segs, linewidths<span class="op">=</span><span class="dv">4</span>, colors<span class="op">=</span><span class="st">&#39;green&#39;</span>, linestyle<span class="op">=</span><span class="st">&#39;solid&#39;</span>)</span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>        ax.add_collection(line_segments)</span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>        ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>        ax.set_xlim(xmin, xmax)</span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>        ax.set_ylim(ymin, ymax)</span>
-<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>        ax.axis(<span class="st">&#39;off&#39;</span>)</span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Individual subplots</span></span>
-<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>    im0 <span class="op">=</span> axs[<span class="dv">0</span>].imshow(T, cmap<span class="op">=</span><span class="st">&quot;coolwarm&quot;</span>, interpolation<span class="op">=</span><span class="st">&#39;Bilinear&#39;</span>, origin<span class="op">=</span><span class="st">&#39;lower&#39;</span>, extent<span class="op">=</span>[xmin, xmax, ymin, ymax], vmax<span class="op">=</span><span class="fl">10.0</span>, vmin<span class="op">=</span><span class="fl">0.0</span>)</span>
-<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>    axs[<span class="dv">0</span>].set_title(<span class="vs">r&quot;</span><span class="dv">$</span><span class="er">\</span><span class="vs">phi, t = %5</span><span class="dv">.</span><span class="vs">4f</span><span class="dv">$</span><span class="vs">&quot;</span> <span class="op">%</span> t, fontsize<span class="op">=</span><span class="dv">20</span>)</span>
-<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>    fig.colorbar(im0, ax<span class="op">=</span>axs[<span class="dv">0</span>], fraction<span class="op">=</span><span class="fl">0.046</span>, pad<span class="op">=</span><span class="fl">0.04</span>)</span>
-<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>    im1 <span class="op">=</span> axs[<span class="dv">1</span>].imshow(D2, cmap<span class="op">=</span><span class="st">&quot;hot&quot;</span>, interpolation<span class="op">=</span><span class="st">&#39;Bilinear&#39;</span>, origin<span class="op">=</span><span class="st">&#39;lower&#39;</span>, extent<span class="op">=</span>[xmin, xmax, ymin, ymax], vmax<span class="op">=</span><span class="fl">1.0</span>, vmin<span class="op">=-</span><span class="fl">3.0</span>)</span>
-<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>    axs[<span class="dv">1</span>].set_title(<span class="vs">r&quot;</span><span class="dv">$</span><span class="ch">\|</span><span class="dv">\m</span><span class="vs">athcal{D}_{ij}</span><span class="ch">\|</span><span class="vs">, t = %5</span><span class="dv">.</span><span class="vs">4f</span><span class="dv">$</span><span class="vs">&quot;</span> <span class="op">%</span> t, fontsize<span class="op">=</span><span class="dv">20</span>)</span>
-<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>    fig.colorbar(im1, ax<span class="op">=</span>axs[<span class="dv">1</span>], fraction<span class="op">=</span><span class="fl">0.046</span>, pad<span class="op">=</span><span class="fl">0.04</span>)</span>
-<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>    im2 <span class="op">=</span> axs[<span class="dv">2</span>].imshow(Vel, cmap<span class="op">=</span><span class="st">&quot;Blues&quot;</span>, interpolation<span class="op">=</span><span class="st">&#39;Bilinear&#39;</span>, origin<span class="op">=</span><span class="st">&#39;lower&#39;</span>, extent<span class="op">=</span>[xmin, xmax, ymin, ymax], vmax<span class="op">=</span><span class="fl">10.0</span>, vmin<span class="op">=</span><span class="fl">0.0</span>)</span>
-<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>    axs[<span class="dv">2</span>].set_title(<span class="vs">r&quot;</span><span class="dv">$</span><span class="ch">\|</span><span class="vs">V_i</span><span class="ch">\|</span><span class="vs">, t = %5</span><span class="dv">.</span><span class="vs">4f</span><span class="dv">$</span><span class="vs">&quot;</span> <span class="op">%</span> t, fontsize<span class="op">=</span><span class="dv">20</span>)  </span>
-<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>    fig.colorbar(im2, ax<span class="op">=</span>axs[<span class="dv">2</span>], fraction<span class="op">=</span><span class="fl">0.046</span>, pad<span class="op">=</span><span class="fl">0.04</span>) </span>
-<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>    plt.savefig(name, bbox_inches<span class="op">=</span><span class="st">&#39;tight&#39;</span>, dpi<span class="op">=</span><span class="dv">300</span>)</span>
-<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>    plt.close()</span>
-<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process_file(ti, params):</span></code></pre></div></div>
-                <p>Process a single timestep with all parameters passed
-                as a dictionary</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> params[<span class="st">&#39;tSnap&#39;</span>] <span class="op">*</span> ti</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    place <span class="op">=</span> <span class="ss">f&quot;</span><span class="sc">{</span>params[<span class="st">&#39;caseToProcess&#39;</span>]<span class="sc">}</span><span class="ss">/intermediate/snapshot-</span><span class="sc">{</span>t<span class="sc">:5.4f}</span><span class="ss">&quot;</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    name <span class="op">=</span> <span class="ss">f&quot;</span><span class="sc">{</span>params[<span class="st">&#39;folder&#39;</span>]<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span><span class="bu">int</span>(t<span class="op">*</span><span class="dv">1000</span>)<span class="sc">:08d}</span><span class="ss">.png&quot;</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> os.path.exists(place):</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>place<span class="sc">}</span><span class="ss"> File not found!&quot;</span>)</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elif</span> os.path.exists(name):</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> Image present!&quot;</span>)</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    segs <span class="op">=</span> get_segs(place)</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    fields <span class="op">=</span> get_field_values(</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        place,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        params[<span class="st">&#39;xmin&#39;</span>],</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        params[<span class="st">&#39;xmax&#39;</span>],</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        params[<span class="st">&#39;ymin&#39;</span>],</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        params[<span class="st">&#39;ymax&#39;</span>],</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>        params[<span class="st">&#39;ny&#39;</span>]</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> fields <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;</span><span class="sc">{</span>place<span class="sc">}</span><span class="ss"> incomplete field output; skipped&quot;</span>)</span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    X, Y, T, D2, Vel, nz <span class="op">=</span> fields</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    plot_graphics(</span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>        t, name, </span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>        params[<span class="st">&#39;xmin&#39;</span>], params[<span class="st">&#39;xmax&#39;</span>], </span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>        params[<span class="st">&#39;ymin&#39;</span>], params[<span class="st">&#39;ymax&#39;</span>], </span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>        segs, T, D2, Vel</span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;Processed timestep </span><span class="sc">{</span>ti<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> nz</span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> main():</span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Set up command-line argument parser</span></span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>    parser <span class="op">=</span> argparse.ArgumentParser(description<span class="op">=</span><span class="st">&#39;Render concentration, deformation-rate and speed panels per snapshot&#39;</span>)</span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    parser.add_argument(<span class="st">&#39;--cpus&#39;</span>, <span class="st">&#39;--CPUs&#39;</span>, <span class="st">&#39;--num_workers&#39;</span>, dest<span class="op">=</span><span class="st">&#39;cpus&#39;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">4</span>,</span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>                        <span class="bu">help</span><span class="op">=</span><span class="st">&#39;Number of parallel workers (default 4)&#39;</span>)</span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>    parser.add_argument(<span class="st">&#39;--tSnap&#39;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.1</span>, <span class="bu">help</span><span class="op">=</span><span class="st">&#39;Snapshot time interval&#39;</span>)</span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>    parser.add_argument(<span class="st">&#39;--L0&#39;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">10.0</span>, <span class="bu">help</span><span class="op">=</span><span class="st">&#39;Length of the domain&#39;</span>)</span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>    parser.add_argument(<span class="st">&#39;--caseToProcess&#39;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">str</span>, default<span class="op">=</span><span class="st">&#39;../simulationCases/c1000&#39;</span>,</span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>                        <span class="bu">help</span><span class="op">=</span><span class="st">&#39;Case directory containing intermediate/ (default ../simulationCases/c1000)&#39;</span>)</span>
-<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>    parser.add_argument(<span class="st">&#39;--folderToSave&#39;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">str</span>, default<span class="op">=</span><span class="st">&#39;Video&#39;</span>, <span class="bu">help</span><span class="op">=</span><span class="st">&#39;Folder for the rendered frames&#39;</span>)</span>
-<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>    parser.add_argument(<span class="st">&#39;--max-frames&#39;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">500</span>,</span>
-<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>                        <span class="bu">help</span><span class="op">=</span><span class="st">&#39;Maximum number of snapshots to consider (default 500)&#39;</span>)</span>
-<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>    args <span class="op">=</span> parser.parse_args()</span>
-<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> args.cpus <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
-<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>        parser.error(<span class="st">&#39;--cpus must be a positive integer&#39;</span>)</span>
-<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> args.max_frames <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
-<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>        parser.error(<span class="st">&#39;--max-frames must be a positive integer&#39;</span>)</span>
-<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>    os.environ.setdefault(<span class="st">&#39;OMP_NUM_THREADS&#39;</span>, <span class="st">&#39;1&#39;</span>)</span>
-<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>    compile_helpers()</span>
-<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>    here <span class="op">=</span> os.path.dirname(os.path.abspath(<span class="va">__file__</span>))</span>
-<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>    os.chdir(here)</span>
-<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>    nGFS <span class="op">=</span> args.max_frames</span>
-<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>    num_workers <span class="op">=</span> <span class="bu">min</span>(args.cpus, mp.cpu_count())</span>
-<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>    folder <span class="op">=</span> args.folderToSave</span>
-<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>    os.makedirs(folder, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Parameters dictionary</span></span>
-<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>    params <span class="op">=</span> {</span>
-<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;ny&#39;</span>: <span class="dv">128</span>,</span>
-<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;xmin&#39;</span>: <span class="op">-</span>args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
-<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;xmax&#39;</span>: args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
-<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;ymin&#39;</span>: <span class="op">-</span>args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
-<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;ymax&#39;</span>: args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
-<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;lw&#39;</span>: <span class="dv">2</span>,</span>
-<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;tSnap&#39;</span>: args.tSnap,</span>
-<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;folder&#39;</span>: folder,</span>
-<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;caseToProcess&#39;</span>: args.caseToProcess</span>
-<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create a partial function with the parameters</span></span>
-<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>    process_func <span class="op">=</span> partial(process_file, params<span class="op">=</span>params)</span>
-<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create a pool of workers and process the files</span></span>
-<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> mp.Pool(processes<span class="op">=</span>num_workers) <span class="im">as</span> pool:</span>
-<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>        results <span class="op">=</span> pool.<span class="bu">map</span>(process_func, <span class="bu">range</span>(nGFS))</span>
-<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>        </span>
-<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Filter out None results and print completion</span></span>
-<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>        completed <span class="op">=</span> [r <span class="cf">for</span> r <span class="kw">in</span> results <span class="cf">if</span> r <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>]</span>
-<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;Completed </span><span class="sc">{</span><span class="bu">len</span>(completed)<span class="sc">}</span><span class="ss"> out of </span><span class="sc">{</span>nGFS<span class="sc">}</span><span class="ss"> files&quot;</span>)</span>
-<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> completed:</span>
-<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="ss">f&quot;Last known nx value: </span><span class="sc">{</span>completed[<span class="op">-</span><span class="dv">1</span>]<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
-<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>    main()</span></code></pre></div></div>
+<p>Render per-snapshot panels of the species concentration, the
+deformation-rate norm and the speed for one ActiveDrops case, in
+parallel over snapshots.</p>
+<p>Run from <code>postProcess/</code> with a case directory that
+contains <code>intermediate/snapshot-&lt;t&gt;</code> files:</p>
+<div class="code-block-container"><pre><code>python3 contour.py --caseToProcess ../simulationCases/c1000 --cpus 4</code></pre></div>
+<p>The <code>getFacets</code> and <code>getData</code> helpers are
+compiled once with <code>qcc</code> before any snapshot is processed;
+workers share the read-only executables. Frames are named by the
+snapshot time so serial and parallel runs produce the same set.</p>
+<h2 id="author">Author</h2>
+<p>Vatsal Sanjay Email: vatsal.sanjay@comphy-lab.org Computational
+Multiphase Physics (CoMPhy) Lab, Durham University Last updated: Sep 9,
+2026</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> os</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> subprocess <span class="im">as</span> sp</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> matplotlib</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> matplotlib.gridspec <span class="im">as</span> gridspec</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> matplotlib.collections <span class="im">import</span> LineCollection</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> matplotlib.ticker <span class="im">import</span> StrMethodFormatter</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> multiprocessing <span class="im">as</span> mp</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> functools <span class="im">import</span> partial</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> sys</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> argparse</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> shutil</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>matplotlib.rcParams[<span class="st">'font.family'</span>] <span class="op">=</span> <span class="st">'serif'</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="co"># Use LaTeX text rendering only when a latex executable is available; otherwise mathtext.</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>matplotlib.rcParams[<span class="st">'text.usetex'</span>] <span class="op">=</span> shutil.which(<span class="st">'latex'</span>) <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> execute_process(exe):</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p <span class="op">=</span> sp.Popen(exe, stdout<span class="op">=</span>sp.PIPE, stderr<span class="op">=</span>sp.PIPE)</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    stdout, stderr <span class="op">=</span> p.communicate()</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> stderr.decode(<span class="st">"utf-8"</span>).split(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> compile_helpers(helpers<span class="op">=</span>(<span class="st">"getFacets"</span>, <span class="st">"getData"</span>)):</span></code></pre></div></div>
+<p>Compile the Basilisk snapshot readers once, before any snapshot is
+processed.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="kw">not</span> shutil.which(<span class="st">"qcc"</span>):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        sys.exit(<span class="st">"qcc not found; source the repository .project_config first."</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># qcc resolves its intermediate files relative to the working directory, so</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># compile with relative names from the postProcess directory.</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    here <span class="op">=</span> os.path.dirname(os.path.abspath(<span class="va">__file__</span>))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> name <span class="kw">in</span> helpers:</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        src <span class="op">=</span> os.path.join(here, <span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">.c"</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        exe <span class="op">=</span> os.path.join(here, name)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> os.path.exists(exe) <span class="kw">and</span> os.path.getmtime(exe) <span class="op">&gt;=</span> os.path.getmtime(src):</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">continue</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        cmd <span class="op">=</span> [<span class="st">"qcc"</span>, <span class="st">"-O2"</span>, <span class="st">"-Wall"</span>, <span class="st">"-disable-dimensions"</span>, <span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">.c"</span>, <span class="st">"-o"</span>, name, <span class="st">"-lm"</span>]</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="st">"Compiling:"</span>, <span class="st">" "</span>.join(cmd), flush<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        sp.check_call(cmd, cwd<span class="op">=</span>here)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> get_segs(place):</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    temp2 <span class="op">=</span> execute_process([<span class="st">"./getFacets"</span>, place])</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    segs <span class="op">=</span> []</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    temp2 <span class="op">=</span> <span class="bu">list</span>(<span class="bu">filter</span>(<span class="va">None</span>, temp2))</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># getFacets prints segment endpoints in pairs of lines; ignore a trailing odd line.</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> n1 <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">0</span>, <span class="bu">len</span>(temp2) <span class="op">-</span> <span class="dv">1</span>, <span class="dv">2</span>):</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        temp3 <span class="op">=</span> temp2[n1].split()</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        temp4 <span class="op">=</span> temp2[n1<span class="op">+</span><span class="dv">1</span>].split()</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> <span class="bu">len</span>(temp3) <span class="op">&lt;</span> <span class="dv">2</span> <span class="kw">or</span> <span class="bu">len</span>(temp4) <span class="op">&lt;</span> <span class="dv">2</span>:</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">continue</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        x1, y1 <span class="op">=</span> <span class="bu">map</span>(<span class="bu">float</span>, temp3[:<span class="dv">2</span>])</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        x2, y2 <span class="op">=</span> <span class="bu">map</span>(<span class="bu">float</span>, temp4[:<span class="dv">2</span>])</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        segs.append(((x1, y1), (x2, y2)))</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> segs</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> get_field_values(place, xmin, xmax, ymin, ymax, ny):</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    temp2 <span class="op">=</span> <span class="bu">list</span>(<span class="bu">filter</span>(<span class="va">None</span>, execute_process([<span class="st">"./getData"</span>, place, <span class="bu">str</span>(xmin), <span class="bu">str</span>(ymin), <span class="bu">str</span>(xmax), <span class="bu">str</span>(ymax), <span class="bu">str</span>(ny)])))</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    rows <span class="op">=</span> [line.split() <span class="cf">for</span> line <span class="kw">in</span> temp2]</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="kw">not</span> rows <span class="kw">or</span> <span class="bu">any</span>(<span class="bu">len</span>(r) <span class="op">!=</span> <span class="dv">5</span> <span class="cf">for</span> r <span class="kw">in</span> rows) <span class="kw">or</span> <span class="bu">len</span>(rows) <span class="op">%</span> ny <span class="op">!=</span> <span class="dv">0</span>:</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    data <span class="op">=</span> np.array(rows, dtype<span class="op">=</span><span class="bu">float</span>)</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    nx <span class="op">=</span> data.shape[<span class="dv">0</span>] <span class="op">//</span> ny</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    X <span class="op">=</span> data[:,<span class="dv">0</span>].reshape((nx, ny)).transpose()</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    Y <span class="op">=</span> data[:,<span class="dv">1</span>].reshape((nx, ny)).transpose()</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    T <span class="op">=</span> data[:,<span class="dv">2</span>].reshape((nx, ny)).transpose()</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    D2 <span class="op">=</span> data[:,<span class="dv">3</span>].reshape((nx, ny)).transpose()</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    Vel <span class="op">=</span> data[:,<span class="dv">4</span>].reshape((nx, ny)).transpose()</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> X, Y, T, D2, Vel, nx</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> plot_graphics(t, name, xmin, xmax, ymin, ymax, segs, T, D2, Vel):</span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fig, axs <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">19.20</span>, <span class="fl">10.80</span>))</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    </span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># Common attributes for all subplots</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> ax <span class="kw">in</span> axs:</span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        rect <span class="op">=</span> matplotlib.patches.Rectangle((xmin, ymin), xmax<span class="op">-</span>xmin, ymax<span class="op">-</span>ymin, linewidth<span class="op">=</span><span class="dv">2</span>, edgecolor<span class="op">=</span><span class="st">'k'</span>, facecolor<span class="op">=</span><span class="st">'none'</span>)</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        ax.add_patch(rect)</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        line_segments <span class="op">=</span> LineCollection(segs, linewidths<span class="op">=</span><span class="dv">4</span>, colors<span class="op">=</span><span class="st">'green'</span>, linestyle<span class="op">=</span><span class="st">'solid'</span>)</span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        ax.add_collection(line_segments)</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        ax.set_aspect(<span class="st">'equal'</span>)</span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        ax.set_xlim(xmin, xmax)</span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        ax.set_ylim(ymin, ymax)</span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        ax.axis(<span class="st">'off'</span>)</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># Individual subplots</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    im0 <span class="op">=</span> axs[<span class="dv">0</span>].imshow(T, cmap<span class="op">=</span><span class="st">"coolwarm"</span>, interpolation<span class="op">=</span><span class="st">'Bilinear'</span>, origin<span class="op">=</span><span class="st">'lower'</span>, extent<span class="op">=</span>[xmin, xmax, ymin, ymax], vmax<span class="op">=</span><span class="fl">10.0</span>, vmin<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    axs[<span class="dv">0</span>].set_title(<span class="vs">r"</span><span class="dv">$</span><span class="er">\</span><span class="vs">phi, t = %5</span><span class="dv">.</span><span class="vs">4f</span><span class="dv">$</span><span class="vs">"</span> <span class="op">%</span> t, fontsize<span class="op">=</span><span class="dv">20</span>)</span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fig.colorbar(im0, ax<span class="op">=</span>axs[<span class="dv">0</span>], fraction<span class="op">=</span><span class="fl">0.046</span>, pad<span class="op">=</span><span class="fl">0.04</span>)</span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    im1 <span class="op">=</span> axs[<span class="dv">1</span>].imshow(D2, cmap<span class="op">=</span><span class="st">"hot"</span>, interpolation<span class="op">=</span><span class="st">'Bilinear'</span>, origin<span class="op">=</span><span class="st">'lower'</span>, extent<span class="op">=</span>[xmin, xmax, ymin, ymax], vmax<span class="op">=</span><span class="fl">1.0</span>, vmin<span class="op">=-</span><span class="fl">3.0</span>)</span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    axs[<span class="dv">1</span>].set_title(<span class="vs">r"</span><span class="dv">$</span><span class="ch">\|</span><span class="dv">\m</span><span class="vs">athcal{D}_{ij}</span><span class="ch">\|</span><span class="vs">, t = %5</span><span class="dv">.</span><span class="vs">4f</span><span class="dv">$</span><span class="vs">"</span> <span class="op">%</span> t, fontsize<span class="op">=</span><span class="dv">20</span>)</span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fig.colorbar(im1, ax<span class="op">=</span>axs[<span class="dv">1</span>], fraction<span class="op">=</span><span class="fl">0.046</span>, pad<span class="op">=</span><span class="fl">0.04</span>)</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    im2 <span class="op">=</span> axs[<span class="dv">2</span>].imshow(Vel, cmap<span class="op">=</span><span class="st">"Blues"</span>, interpolation<span class="op">=</span><span class="st">'Bilinear'</span>, origin<span class="op">=</span><span class="st">'lower'</span>, extent<span class="op">=</span>[xmin, xmax, ymin, ymax], vmax<span class="op">=</span><span class="fl">10.0</span>, vmin<span class="op">=</span><span class="fl">0.0</span>)</span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    axs[<span class="dv">2</span>].set_title(<span class="vs">r"</span><span class="dv">$</span><span class="ch">\|</span><span class="vs">V_i</span><span class="ch">\|</span><span class="vs">, t = %5</span><span class="dv">.</span><span class="vs">4f</span><span class="dv">$</span><span class="vs">"</span> <span class="op">%</span> t, fontsize<span class="op">=</span><span class="dv">20</span>)  </span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fig.colorbar(im2, ax<span class="op">=</span>axs[<span class="dv">2</span>], fraction<span class="op">=</span><span class="fl">0.046</span>, pad<span class="op">=</span><span class="fl">0.04</span>) </span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    plt.savefig(name, bbox_inches<span class="op">=</span><span class="st">'tight'</span>, dpi<span class="op">=</span><span class="dv">300</span>)</span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    plt.close()</span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> process_file(ti, params):</span></code></pre></div></div>
+<p>Process a single timestep with all parameters passed as a
+dictionary</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    t <span class="op">=</span> params[<span class="st">'tSnap'</span>] <span class="op">*</span> ti</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    place <span class="op">=</span> <span class="ss">f"</span><span class="sc">{</span>params[<span class="st">'caseToProcess'</span>]<span class="sc">}</span><span class="ss">/intermediate/snapshot-</span><span class="sc">{</span>t<span class="sc">:5.4f}</span><span class="ss">"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    name <span class="op">=</span> <span class="ss">f"</span><span class="sc">{</span>params[<span class="st">'folder'</span>]<span class="sc">}</span><span class="ss">/</span><span class="sc">{</span><span class="bu">int</span>(t<span class="op">*</span><span class="dv">1000</span>)<span class="sc">:08d}</span><span class="ss">.png"</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="kw">not</span> os.path.exists(place):</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>place<span class="sc">}</span><span class="ss"> File not found!"</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">elif</span> os.path.exists(name):</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> Image present!"</span>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    segs <span class="op">=</span> get_segs(place)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fields <span class="op">=</span> get_field_values(</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        place,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params[<span class="st">'xmin'</span>],</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params[<span class="st">'xmax'</span>],</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params[<span class="st">'ymin'</span>],</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params[<span class="st">'ymax'</span>],</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params[<span class="st">'ny'</span>]</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    )</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> fields <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>place<span class="sc">}</span><span class="ss"> incomplete field output; skipped"</span>)</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    X, Y, T, D2, Vel, nz <span class="op">=</span> fields</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    plot_graphics(</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        t, name, </span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params[<span class="st">'xmin'</span>], params[<span class="st">'xmax'</span>], </span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params[<span class="st">'ymin'</span>], params[<span class="st">'ymax'</span>], </span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        segs, T, D2, Vel</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    )</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="bu">print</span>(<span class="ss">f"Processed timestep </span><span class="sc">{</span>ti<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> nz</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> main():</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># Set up command-line argument parser</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    parser <span class="op">=</span> argparse.ArgumentParser(description<span class="op">=</span><span class="st">'Render concentration, deformation-rate and speed panels per snapshot'</span>)</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    parser.add_argument(<span class="st">'--cpus'</span>, <span class="st">'--CPUs'</span>, <span class="st">'--num_workers'</span>, dest<span class="op">=</span><span class="st">'cpus'</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                        <span class="bu">help</span><span class="op">=</span><span class="st">'Number of parallel workers (default 4)'</span>)</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    parser.add_argument(<span class="st">'--tSnap'</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.1</span>, <span class="bu">help</span><span class="op">=</span><span class="st">'Snapshot time interval'</span>)</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    parser.add_argument(<span class="st">'--L0'</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">10.0</span>, <span class="bu">help</span><span class="op">=</span><span class="st">'Length of the domain'</span>)</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    parser.add_argument(<span class="st">'--caseToProcess'</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">str</span>, default<span class="op">=</span><span class="st">'../simulationCases/c1000'</span>,</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                        <span class="bu">help</span><span class="op">=</span><span class="st">'Case directory containing intermediate/ (default ../simulationCases/c1000)'</span>)</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    parser.add_argument(<span class="st">'--folderToSave'</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">str</span>, default<span class="op">=</span><span class="st">'Video'</span>, <span class="bu">help</span><span class="op">=</span><span class="st">'Folder for the rendered frames'</span>)</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    parser.add_argument(<span class="st">'--max-frames'</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">500</span>,</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                        <span class="bu">help</span><span class="op">=</span><span class="st">'Maximum number of snapshots to consider (default 500)'</span>)</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    args <span class="op">=</span> parser.parse_args()</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> args.cpus <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        parser.error(<span class="st">'--cpus must be a positive integer'</span>)</span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> args.max_frames <span class="op">&lt;=</span> <span class="dv">0</span>:</span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        parser.error(<span class="st">'--max-frames must be a positive integer'</span>)</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    os.environ.setdefault(<span class="st">'OMP_NUM_THREADS'</span>, <span class="st">'1'</span>)</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    compile_helpers()</span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    here <span class="op">=</span> os.path.dirname(os.path.abspath(<span class="va">__file__</span>))</span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    os.chdir(here)</span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    nGFS <span class="op">=</span> args.max_frames</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    num_workers <span class="op">=</span> <span class="bu">min</span>(args.cpus, mp.cpu_count())</span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    folder <span class="op">=</span> args.folderToSave</span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    os.makedirs(folder, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># Parameters dictionary</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    params <span class="op">=</span> {</span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'ny'</span>: <span class="dv">128</span>,</span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'xmin'</span>: <span class="op">-</span>args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'xmax'</span>: args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'ymin'</span>: <span class="op">-</span>args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'ymax'</span>: args.L0<span class="op">/</span><span class="fl">2.</span>,</span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'lw'</span>: <span class="dv">2</span>,</span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'tSnap'</span>: args.tSnap,</span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'folder'</span>: folder,</span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">'caseToProcess'</span>: args.caseToProcess</span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    }</span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># Create a partial function with the parameters</span></span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    process_func <span class="op">=</span> partial(process_file, params<span class="op">=</span>params)</span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># Create a pool of workers and process the files</span></span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">with</span> mp.Pool(processes<span class="op">=</span>num_workers) <span class="im">as</span> pool:</span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        results <span class="op">=</span> pool.<span class="bu">map</span>(process_func, <span class="bu">range</span>(nGFS))</span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        </span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="co"># Filter out None results and print completion</span></span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        completed <span class="op">=</span> [r <span class="cf">for</span> r <span class="kw">in</span> results <span class="cf">if</span> r <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>]</span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"Completed </span><span class="sc">{</span><span class="bu">len</span>(completed)<span class="sc">}</span><span class="ss"> out of </span><span class="sc">{</span>nGFS<span class="sc">}</span><span class="ss"> files"</span>)</span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> completed:</span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="bu">print</span>(<span class="ss">f"Last known nx value: </span><span class="sc">{</span>completed[<span class="op">-</span><span class="dv">1</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    main()</span></code></pre></div></div>
+
             </div>
         </main>
 

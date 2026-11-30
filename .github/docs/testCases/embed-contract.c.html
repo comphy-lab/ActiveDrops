@@ -59,20 +59,20 @@
       --color-primary: #0066cc;
       --color-secondary: #036;
       --color-accent: #0099ff;
-
+      
       /* UI elements */
       --color-header-bg: #f5f5f5;
       --color-footer-bg: #2d2e33;
       --color-border: #e0e0e0;
       --color-input-bg: #f9f9f9;
-
+      
       /* Component colors */
       --color-preloader-bg: #ffffff;
       --color-loader: #0066cc;
       --color-card-bg: #ffffff;
       --color-code-bg: #f5f5f5;
     }
-
+    
     /* Dark theme variables applied via media query when JS is disabled */
     @media (prefers-color-scheme: dark) {
       :root:not(.theme-set) {
@@ -82,13 +82,13 @@
         --color-primary: #4d9fff;
         --color-secondary: #88ccff;
         --color-accent: #00bfff;
-
+        
         /* UI elements - dark mode */
         --color-header-bg: #121212;
         --color-footer-bg: #121212;
         --color-border: #333;
         --color-input-bg: #2d2d2d;
-
+        
         /* Component colors - dark mode */
         --color-preloader-bg: #1a1a1a;
         --color-loader: #4d9fff;
@@ -96,7 +96,7 @@
         --color-code-bg: #2d2d2d;
       }
     }
-
+    
     /* When JS sets the theme explicitly via data attribute */
     [data-theme="dark"] {
       /* Base colors - dark mode */
@@ -105,36 +105,36 @@
       --color-primary: #4d9fff;
       --color-secondary: #88ccff;
       --color-accent: #00bfff;
-
+      
       /* UI elements - dark mode */
       --color-header-bg: #121212;
       --color-footer-bg: #121212;
       --color-border: #333;
       --color-input-bg: #2d2d2d;
-
+      
       /* Component colors - dark mode */
       --color-preloader-bg: #1a1a1a;
       --color-loader: #4d9fff;
       --color-card-bg: #222;
       --color-code-bg: #2d2d2d;
     }
-
+    
     /* Prevent transition flashes during initial load */
     html:not(.transitions-enabled) * {
       transition: none !important;
     }
-
+    
     /* Apply theme to preloader and early elements */
     #preloader {
       background-color: var(--color-preloader-bg);
       color: var(--color-text);
     }
-
+    
     #loader {
       border-color: var(--color-loader);
       border-top-color: transparent;
     }
-
+    
     /* Noscript warning */
     .noscript-warning {
       background-color: var(--color-primary);
@@ -147,7 +147,7 @@
       right: 0;
       z-index: 1000;
     }
-
+    
     /* Theme indicator for no-JS */
     .theme-indicator {
       padding: 5px 10px;
@@ -156,12 +156,12 @@
       color: var(--color-text);
       text-align: center;
     }
-
+    
     /* Hide JS-only elements when no JS */
     .no-js .js-only {
       display: none !important;
     }
-
+    
     /* Show no-JS alternatives */
     .js .no-js-only {
       display: none !important;
@@ -172,7 +172,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="base-url" content="..">
   <title>testCases/embed-contract.c | ActiveDrops</title>
-
+  
   <!-- Critical CSS for fastest paint -->
   <style>
       .s-intro__title {
@@ -182,19 +182,19 @@
       .s-header {
           visibility: visible;
       }
-
+      
       /* Ensure theme toggle properly styled immediately */
       .theme-toggle {
           background-color: var(--color-background);
           color: var(--color-text);
       }
-
+      
       /* Control SVG visibility based on theme */
       [data-theme="dark"] .theme-toggle-icon.sun,
       :root:not([data-theme="dark"]) .theme-toggle-icon.moon {
           display: block;
       }
-
+      
       [data-theme="dark"] .theme-toggle-icon.moon,
       :root:not([data-theme="dark"]) .theme-toggle-icon.sun {
           display: none;
@@ -258,7 +258,7 @@
   <!-- MathJax safe mode with links off: maths in page text cannot create links of any kind -->
   <script>window.MathJax = {loader: {load: ['ui/safe']}, options: {safeOptions: {allow: {URLs: 'none'}}}};</script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha384-Wuix6BuhrWbjDBs24bXrjf4ZQ5aFeFWBuKkFekO2t8xFU0iNaLQfp2K6/1Nxveei" crossorigin="anonymous" id="MathJax-script"></script>
-
+  
   <!-- Optimize page load performance -->
   <script>
     // Preconnect to critical domains
@@ -266,21 +266,21 @@
       'https://cdnjs.cloudflare.com',
       'https://cdn.jsdelivr.net'
     ];
-
+    
     preconnectDomains.forEach(domain => {
       const link = document.createElement('link');
       link.rel = 'preconnect';
       link.href = domain;
       link.crossOrigin = 'anonymous';
       document.head.appendChild(link);
-
+      
       // Also add DNS prefetch as fallback
       const dnsLink = document.createElement('link');
       dnsLink.rel = 'dns-prefetch';
       dnsLink.href = domain;
       document.head.appendChild(dnsLink);
     });
-
+    
     // Detect when document is fully loaded to remove preloader
     window.addEventListener('load', function() {
       const preloader = document.getElementById('preloader');
@@ -307,11 +307,11 @@
         document.head.appendChild(link);
         return link;
       }
-
+      
       // Check if we're on localhost
       if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         // Use hardcoded version numbers for reliable loading
-
+        
         // Load Font Awesome using multiple CDNs to maximize reliability for local development
         loadStylesheet('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css');
         // Backup CDN if the first one fails
@@ -332,7 +332,7 @@
       // Mark page as JS-enabled and manage transitions
       document.documentElement.classList.remove('no-js');
       document.documentElement.classList.add('js');
-
+      
       // Allow CSS transitions after initial load to prevent transition flashes
       window.addEventListener('DOMContentLoaded', () => {
           setTimeout(() => {
@@ -340,6 +340,7 @@
           }, 100); // Short delay to ensure DOM is ready
       });
   </script>
+  <meta name="comphy-docs-sanitiser" content="1">
 </head>
 <body id="top">
 <script>
@@ -423,214 +424,208 @@ window.baseDomain = "https://comphy-lab.org/ActiveDrops";
 
         <!-- Main content -->
         <main class="content">
-
+            
             <div class="page-content">
-
+                
                                 <h1 class="page-title">testCases/embed-contract.c</h1>
-
-
+                
+                                
                                 <div class="raw-file-button-container">
                     <a href="https://github.com/comphy-lab/ActiveDrops/raw/main/testCases/embed-contract.c" class="raw-file-button" target="_blank" rel="noopener noreferrer">
                         <i class="fa-brands fa-github"></i> See raw file
                     </a>
                 </div>
+                
+                <h1 id="embedded-geometry-and-impermeable-scalar-contracts">Embedded
+geometry and impermeable scalar contracts</h1>
+<p>Small software checks for straight planar and axisymmetric walls
+after repeated tree refinement and coarsening. Geometric integrals are
+evaluated independently of the construction routine. A constant scalar
+must remain constant under diffusion with homogeneous Neumann
+conditions. These checks do not establish active-drop dynamics or a
+contact-line model.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/grid/quadtree.h" title="Link to Basilisk source for grid/quadtree.h" rel="noopener noreferrer"><span class="im">"grid/quadtree.h"</span></a></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/embed.h" title="Link to Basilisk source for embed.h" rel="noopener noreferrer"><span class="im">"embed.h"</span></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#if TEST_PIPE</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/axi.h" title="Link to Basilisk source for axi.h" rel="noopener noreferrer"><span class="im">"axi.h"</span></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#endif</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/run.h" title="Link to Basilisk source for run.h" rel="noopener noreferrer"><span class="im">"run.h"</span></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/diffusion.h" title="Link to Basilisk source for diffusion.h" rel="noopener noreferrer"><span class="im">"diffusion.h"</span></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="../src-local/embed-channel-geometry.h.html" title="Link to local documentation for embed-channel-geometry.h" rel="noopener noreferrer"><span class="im">"embed-channel-geometry.h"</span></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>scalar concentration<span class="op">[];</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>scalar absorbing<span class="op">[];</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>concentration<span class="op">[</span>embed<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>concentration<span class="op">[</span>left<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>concentration<span class="op">[</span>right<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>concentration<span class="op">[</span>top<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>concentration<span class="op">[</span>bottom<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>absorbing<span class="op">[</span>embed<span class="op">]</span> <span class="op">=</span> dirichlet<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>absorbing<span class="op">[</span>left<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>absorbing<span class="op">[</span>right<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>absorbing<span class="op">[</span>top<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>absorbing<span class="op">[</span>bottom<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">static</span> <span class="dt">const</span> <span class="dt">double</span> wall <span class="op">=</span> <span class="fl">0.731</span><span class="op">;</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">static</span> <span class="dt">int</span> failed <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div></div>
+<p>The antiderivative integrates a radial power from the lower fluid
+boundary to a clamped coordinate. This also evaluates exact face
+integrals.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">static</span> <span class="dt">double</span> primitive <span class="op">(</span><span class="dt">double</span> position<span class="op">,</span> <span class="dt">int</span> radial<span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> lower <span class="op">=</span> TEST_PIPE <span class="op">?</span> <span class="fl">0.</span> <span class="op">:</span> <span class="op">-</span>wall<span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> z <span class="op">=</span> fmin<span class="op">(</span>fmax<span class="op">(</span>position<span class="op">,</span> lower<span class="op">),</span> wall<span class="op">);</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> radial <span class="op">?</span> <span class="op">(</span>z<span class="op">*</span>z <span class="op">-</span> lower<span class="op">*</span>lower<span class="op">)/</span><span class="fl">2.</span> <span class="op">:</span> z <span class="op">-</span> lower<span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">static</span> <span class="dt">int</span> check_geometry <span class="op">(</span><span class="dt">int</span> cycle<span class="op">)</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> volume <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> cell_error <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> face_error <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">int</span> cut_cells <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach <span class="op">(</span>reduction<span class="op">(+:</span>volume<span class="op">)</span> reduction<span class="op">(</span>max<span class="op">:</span>cell_error<span class="op">)</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>           reduction<span class="op">(+:</span>cut_cells<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> lo <span class="op">=</span> y <span class="op">-</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">,</span> hi <span class="op">=</span> y <span class="op">+</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> exact_cs <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> <span class="dv">0</span><span class="op">)</span> <span class="op">-</span> primitive<span class="op">(</span>lo<span class="op">,</span> <span class="dv">0</span><span class="op">))/</span>Delta<span class="op">;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> exact_cm <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> TEST_PIPE<span class="op">)</span> <span class="op">-</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                       primitive<span class="op">(</span>lo<span class="op">,</span> TEST_PIPE<span class="op">))/</span>Delta<span class="op">;</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    cell_error <span class="op">=</span> max<span class="op">(</span>cell_error<span class="op">,</span> fabs<span class="op">(</span>cs<span class="op">[]</span> <span class="op">-</span> exact_cs<span class="op">));</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    cell_error <span class="op">=</span> max<span class="op">(</span>cell_error<span class="op">,</span> fabs<span class="op">(</span>cm<span class="op">[]</span> <span class="op">-</span> exact_cm<span class="op">));</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    volume <span class="op">+=</span> cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="op">(</span>cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span> <span class="op">&amp;&amp;</span> cs<span class="op">[]</span> <span class="op">&lt;</span> <span class="fl">1.</span><span class="op">)</span> cut_cells<span class="op">++;</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach_face<span class="op">(</span>x<span class="op">,</span> reduction<span class="op">(</span>max<span class="op">:</span>face_error<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> lo <span class="op">=</span> y <span class="op">-</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">,</span> hi <span class="op">=</span> y <span class="op">+</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">;</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> fraction <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> <span class="dv">0</span><span class="op">)</span> <span class="op">-</span> primitive<span class="op">(</span>lo<span class="op">,</span> <span class="dv">0</span><span class="op">))/</span>Delta<span class="op">;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> metric <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> TEST_PIPE<span class="op">)</span> <span class="op">-</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                     primitive<span class="op">(</span>lo<span class="op">,</span> TEST_PIPE<span class="op">))/</span>Delta<span class="op">;</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fs<span class="op">.</span>x<span class="op">[]</span> <span class="op">-</span> fraction<span class="op">));</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fm<span class="op">.</span>x<span class="op">[]</span> <span class="op">-</span> metric<span class="op">));</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach_face<span class="op">(</span>y<span class="op">,</span> reduction<span class="op">(</span>max<span class="op">:</span>face_error<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> fraction <span class="op">=</span> y <span class="op">&lt;</span> wall <span class="op">&amp;&amp;</span> <span class="op">(</span>TEST_PIPE <span class="op">||</span> y <span class="op">&gt;</span> <span class="op">-</span>wall<span class="op">)</span> <span class="op">?</span> <span class="fl">1.</span> <span class="op">:</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> metric <span class="op">=</span> TEST_PIPE <span class="op">?</span> fraction<span class="op">*</span>max<span class="op">(</span>y<span class="op">,</span> <span class="fl">1e-20</span><span class="op">)</span> <span class="op">:</span> fraction<span class="op">;</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fs<span class="op">.</span>y<span class="op">[]</span> <span class="op">-</span> fraction<span class="op">));</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fm<span class="op">.</span>y<span class="op">[]</span> <span class="op">-</span> metric<span class="op">));</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> exact_volume <span class="op">=</span> L0<span class="op">*(</span>TEST_PIPE <span class="op">?</span> wall<span class="op">*</span>wall<span class="op">/</span><span class="fl">2.</span> <span class="op">:</span> <span class="fl">2.</span><span class="op">*</span>wall<span class="op">);</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">int</span> bad <span class="op">=</span> <span class="op">!</span>isfinite<span class="op">(</span>volume<span class="op">)</span> <span class="op">||</span> fabs<span class="op">(</span>volume <span class="op">-</span> exact_volume<span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1e-11</span> <span class="op">||</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    cell_error <span class="op">&gt;</span> <span class="fl">1e-11</span> <span class="op">||</span> face_error <span class="op">&gt;</span> <span class="fl">1e-11</span> <span class="op">||</span> cut_cells <span class="op">==</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">"geometry pipe=</span><span class="sc">%d</span><span class="st"> cycle=</span><span class="sc">%d</span><span class="st"> volume_error=</span><span class="sc">%g</span><span class="st"> cell_error=</span><span class="sc">%g</span><span class="st"> "</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          <span class="st">"face_error=</span><span class="sc">%g</span><span class="st"> cuts=</span><span class="sc">%d\n</span><span class="st">"</span><span class="op">,</span> TEST_PIPE<span class="op">,</span> cycle<span class="op">,</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          fabs<span class="op">(</span>volume <span class="op">-</span> exact_volume<span class="op">),</span> cell_error<span class="op">,</span> face_error<span class="op">,</span> cut_cells<span class="op">);</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> bad<span class="op">;</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">static</span> <span class="dt">int</span> check_diffusion <span class="op">(</span><span class="dt">int</span> cycle<span class="op">)</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  scalar capacity<span class="op">[];</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  face vector diffusivity<span class="op">[];</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    concentration<span class="op">[]</span> <span class="op">=</span> cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span> <span class="op">?</span> <span class="fl">2.</span> <span class="op">:</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    capacity<span class="op">[]</span> <span class="op">=</span> cm<span class="op">[];</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach_face<span class="op">()</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    diffusivity<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> fm<span class="op">.</span>x<span class="op">[];</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  boundary <span class="op">({</span>concentration<span class="op">});</span></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  mgstats mg <span class="op">=</span> diffusion <span class="op">(</span>concentration<span class="op">,</span> <span class="fl">0.01</span><span class="op">,</span> D <span class="op">=</span> diffusivity<span class="op">,</span></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            theta <span class="op">=</span> capacity<span class="op">);</span></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> error <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> mass <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> wall_flux <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>error<span class="op">)</span> reduction<span class="op">(+:</span>mass<span class="op">)</span> reduction<span class="op">(</span>max<span class="op">:</span>wall_flux<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="op">(</span>cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span><span class="op">)</span></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      error <span class="op">=</span> max<span class="op">(</span>error<span class="op">,</span> fabs<span class="op">(</span>concentration<span class="op">[]</span> <span class="op">-</span> <span class="fl">2.</span><span class="op">));</span></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    mass <span class="op">+=</span> concentration<span class="op">[]*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> flux<span class="op">;</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> coefficient <span class="op">=</span> embed_flux<span class="op">(</span>point<span class="op">,</span> concentration<span class="op">,</span> diffusivity<span class="op">,</span> <span class="op">&amp;</span>flux<span class="op">);</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    wall_flux <span class="op">=</span> max<span class="op">(</span>wall_flux<span class="op">,</span> fabs<span class="op">(</span>flux <span class="op">+</span> coefficient<span class="op">*</span>concentration<span class="op">[]));</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> exact_mass <span class="op">=</span> <span class="fl">2.</span><span class="op">*</span>L0<span class="op">*(</span>TEST_PIPE <span class="op">?</span> wall<span class="op">*</span>wall<span class="op">/</span><span class="fl">2.</span> <span class="op">:</span> <span class="fl">2.</span><span class="op">*</span>wall<span class="op">);</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">int</span> bad <span class="op">=</span> <span class="op">!</span>isfinite<span class="op">(</span>mass<span class="op">)</span> <span class="op">||</span> <span class="op">!</span>isfinite<span class="op">(</span>mg<span class="op">.</span>resa<span class="op">)</span> <span class="op">||</span> error <span class="op">&gt;</span> <span class="fl">1e-9</span> <span class="op">||</span></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fabs<span class="op">(</span>mass <span class="op">-</span> exact_mass<span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1e-9</span> <span class="op">||</span> wall_flux <span class="op">&gt;</span> <span class="fl">1e-12</span><span class="op">;</span></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">"diffusion pipe=</span><span class="sc">%d</span><span class="st"> cycle=</span><span class="sc">%d</span><span class="st"> error=</span><span class="sc">%g</span><span class="st"> mass_error=</span><span class="sc">%g</span><span class="st"> "</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          <span class="st">"wall_flux=</span><span class="sc">%g</span><span class="st"> residual=</span><span class="sc">%g\n</span><span class="st">"</span><span class="op">,</span> TEST_PIPE<span class="op">,</span> cycle<span class="op">,</span> error<span class="op">,</span></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          fabs<span class="op">(</span>mass <span class="op">-</span> exact_mass<span class="op">),</span> wall_flux<span class="op">,</span> mg<span class="op">.</span>resa<span class="op">);</span></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> bad<span class="op">;</span></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span></code></pre></div></div>
+<p>A positive, nonuniform scalar must retain its physical fluid-volume
+integral. An otherwise identical absorbing wall is a negative control:
+its scalar integral must decrease measurably.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">static</span> <span class="dt">int</span> check_mass <span class="op">(</span><span class="dt">int</span> cycle<span class="op">)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  scalar capacity<span class="op">[];</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  face vector diffusivity<span class="op">[];</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> initial_mass <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach<span class="op">(</span>reduction<span class="op">(+:</span>initial_mass<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> value <span class="op">=</span> cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span> <span class="op">?</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      <span class="fl">2.</span> <span class="op">+</span> <span class="fl">0.2</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>x<span class="op">/</span><span class="fl">2.</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>y<span class="op">/</span>wall<span class="op">)</span> <span class="op">:</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    concentration<span class="op">[]</span> <span class="op">=</span> absorbing<span class="op">[]</span> <span class="op">=</span> value<span class="op">;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    initial_mass <span class="op">+=</span> value<span class="op">*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach_face<span class="op">()</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    diffusivity<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> fm<span class="op">.</span>x<span class="op">[];</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  boundary<span class="op">({</span>concentration<span class="op">,</span> absorbing<span class="op">});</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">int</span> bad <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> step <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> step <span class="op">&lt;</span> <span class="dv">3</span><span class="op">;</span> step<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> <span class="op">(</span>scalar field in <span class="op">{</span>concentration<span class="op">,</span> absorbing<span class="op">})</span> <span class="op">{</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      foreach<span class="op">()</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        capacity<span class="op">[]</span> <span class="op">=</span> cm<span class="op">[];</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      mgstats mg <span class="op">=</span> diffusion<span class="op">(</span>field<span class="op">,</span> <span class="fl">0.01</span><span class="op">,</span> D <span class="op">=</span> diffusivity<span class="op">,</span> theta <span class="op">=</span> capacity<span class="op">);</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      bad <span class="op">|=</span> <span class="op">!</span>isfinite<span class="op">(</span>mg<span class="op">.</span>resa<span class="op">)</span> <span class="op">||</span> mg<span class="op">.</span>resa <span class="op">&gt;</span> <span class="fl">1e-9</span><span class="op">;</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="op">}</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">double</span> closed_mass <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> absorbing_mass <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> change <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  foreach<span class="op">(</span>reduction<span class="op">(+:</span>closed_mass<span class="op">)</span> reduction<span class="op">(+:</span>absorbing_mass<span class="op">)</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          reduction<span class="op">(</span>max<span class="op">:</span>change<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    closed_mass <span class="op">+=</span> concentration<span class="op">[]*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    absorbing_mass <span class="op">+=</span> absorbing<span class="op">[]*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="op">(</span>cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      <span class="dt">double</span> initial <span class="op">=</span> <span class="fl">2.</span> <span class="op">+</span> <span class="fl">0.2</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>x<span class="op">/</span><span class="fl">2.</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>y<span class="op">/</span>wall<span class="op">);</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      change <span class="op">=</span> max<span class="op">(</span>change<span class="op">,</span> fabs<span class="op">(</span>concentration<span class="op">[]</span> <span class="op">-</span> initial<span class="op">));</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="op">}</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  bad <span class="op">|=</span> <span class="op">!</span>isfinite<span class="op">(</span>closed_mass<span class="op">)</span> <span class="op">||</span> <span class="op">!</span>isfinite<span class="op">(</span>absorbing_mass<span class="op">)</span> <span class="op">||</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fabs<span class="op">(</span>closed_mass <span class="op">-</span> initial_mass<span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1e-9</span> <span class="op">||</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    initial_mass <span class="op">-</span> absorbing_mass <span class="op">&lt;</span> <span class="fl">1e-3</span> <span class="op">||</span> change <span class="op">&lt;</span> <span class="fl">1e-5</span><span class="op">;</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">"mass pipe=</span><span class="sc">%d</span><span class="st"> cycle=</span><span class="sc">%d</span><span class="st"> neumann_error=</span><span class="sc">%g</span><span class="st"> dirichlet_loss=</span><span class="sc">%g</span><span class="st"> "</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          <span class="st">"field_change=</span><span class="sc">%g\n</span><span class="st">"</span><span class="op">,</span> TEST_PIPE<span class="op">,</span> cycle<span class="op">,</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          fabs<span class="op">(</span>closed_mass <span class="op">-</span> initial_mass<span class="op">),</span> initial_mass <span class="op">-</span> absorbing_mass<span class="op">,</span> change<span class="op">);</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> bad<span class="op">;</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">int</span> main<span class="op">()</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  size<span class="op">(</span><span class="fl">4.</span><span class="op">);</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  origin<span class="op">(-</span><span class="fl">2.</span><span class="op">,</span> TEST_PIPE <span class="op">?</span> <span class="fl">0.</span> <span class="op">:</span> <span class="op">-</span><span class="fl">2.</span><span class="op">);</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  init_grid<span class="op">(</span><span class="dv">16</span><span class="op">);</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  TOLERANCE <span class="op">=</span> <span class="fl">1e-11</span><span class="op">;</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  run<span class="op">();</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> failed<span class="op">;</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>event init <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  concentration<span class="op">.</span>refine <span class="op">=</span> refine_embed_linear<span class="op">;</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  set_prolongation<span class="op">(</span>concentration<span class="op">,</span> refine_embed_linear<span class="op">);</span></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  set_restriction<span class="op">(</span>concentration<span class="op">,</span> restriction_volume_average<span class="op">);</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  absorbing<span class="op">.</span>refine <span class="op">=</span> refine_embed_linear<span class="op">;</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  set_prolongation<span class="op">(</span>absorbing<span class="op">,</span> refine_embed_linear<span class="op">);</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  set_restriction<span class="op">(</span>absorbing<span class="op">,</span> restriction_volume_average<span class="op">);</span></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  confined_geometry<span class="op">(</span>wall<span class="op">);</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> cycle <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> cycle <span class="op">&lt;</span> <span class="dv">4</span><span class="op">;</span> cycle<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    unrefine<span class="op">(</span>level <span class="op">&gt;</span> <span class="dv">4</span><span class="op">);</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    confined_geometry<span class="op">(</span>wall<span class="op">);</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> centre <span class="op">=</span> cycle <span class="op">%</span> <span class="dv">2</span> <span class="op">?</span> <span class="fl">0.75</span> <span class="op">:</span> <span class="op">-</span><span class="fl">0.75</span><span class="op">;</span></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    refine<span class="op">(</span>level <span class="op">&lt;</span> <span class="dv">7</span> <span class="op">&amp;&amp;</span> fabs<span class="op">(</span>x <span class="op">-</span> centre<span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.55</span> <span class="op">&amp;&amp;</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>           fabs<span class="op">(</span>y <span class="op">-</span> wall<span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.3</span><span class="op">);</span></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    confined_geometry<span class="op">(</span>wall<span class="op">);</span></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    failed <span class="op">|=</span> check_geometry<span class="op">(</span>cycle<span class="op">);</span></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    failed <span class="op">|=</span> check_diffusion<span class="op">(</span>cycle<span class="op">);</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    failed <span class="op">|=</span> check_mass<span class="op">(</span>cycle<span class="op">);</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">"</span><span class="sc">%s</span><span class="st">: embedded </span><span class="sc">%s</span><span class="st"> contracts</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> failed <span class="op">?</span> <span class="st">"FAIL"</span> <span class="op">:</span> <span class="st">"PASS"</span><span class="op">,</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>          TEST_PIPE <span class="op">?</span> <span class="st">"pipe"</span> <span class="op">:</span> <span class="st">"channel"</span><span class="op">);</span></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span></code></pre></div></div>
 
-                <h1
-                id="embedded-geometry-and-impermeable-scalar-contracts">Embedded
-                geometry and impermeable scalar contracts</h1>
-                <p>Small software checks for straight planar and
-                axisymmetric walls after repeated tree refinement and
-                coarsening. Geometric integrals are evaluated
-                independently of the construction routine. A constant
-                scalar must remain constant under diffusion with
-                homogeneous Neumann conditions. These checks do not
-                establish active-drop dynamics or a contact-line
-                model.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/grid/quadtree.h" title="Link to Basilisk source for grid/quadtree.h"><span class="im">"grid/quadtree.h"</span></a></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/embed.h" title="Link to Basilisk source for embed.h"><span class="im">"embed.h"</span></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#if TEST_PIPE</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/axi.h" title="Link to Basilisk source for axi.h"><span class="im">"axi.h"</span></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/run.h" title="Link to Basilisk source for run.h"><span class="im">"run.h"</span></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/diffusion.h" title="Link to Basilisk source for diffusion.h"><span class="im">"diffusion.h"</span></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="../src-local/embed-channel-geometry.h.html" title="Link to local documentation for embed-channel-geometry.h"><span class="im">"embed-channel-geometry.h"</span></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>scalar concentration<span class="op">[];</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>scalar absorbing<span class="op">[];</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>concentration<span class="op">[</span>embed<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>concentration<span class="op">[</span>left<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>concentration<span class="op">[</span>right<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>concentration<span class="op">[</span>top<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>concentration<span class="op">[</span>bottom<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>absorbing<span class="op">[</span>embed<span class="op">]</span> <span class="op">=</span> dirichlet<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>absorbing<span class="op">[</span>left<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>absorbing<span class="op">[</span>right<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>absorbing<span class="op">[</span>top<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>absorbing<span class="op">[</span>bottom<span class="op">]</span> <span class="op">=</span> neumann<span class="op">(</span><span class="fl">0.</span><span class="op">);</span></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">const</span> <span class="dt">double</span> wall <span class="op">=</span> <span class="fl">0.731</span><span class="op">;</span></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> failed <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div></div>
-                <p>The antiderivative integrates a radial power from the
-                lower fluid boundary to a clamped coordinate. This also
-                evaluates exact face integrals.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode c"><code class="sourceCode c"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">double</span> primitive <span class="op">(</span><span class="dt">double</span> position<span class="op">,</span> <span class="dt">int</span> radial<span class="op">)</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> lower <span class="op">=</span> TEST_PIPE <span class="op">?</span> <span class="fl">0.</span> <span class="op">:</span> <span class="op">-</span>wall<span class="op">;</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> z <span class="op">=</span> fmin<span class="op">(</span>fmax<span class="op">(</span>position<span class="op">,</span> lower<span class="op">),</span> wall<span class="op">);</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> radial <span class="op">?</span> <span class="op">(</span>z<span class="op">*</span>z <span class="op">-</span> lower<span class="op">*</span>lower<span class="op">)/</span><span class="fl">2.</span> <span class="op">:</span> z <span class="op">-</span> lower<span class="op">;</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> check_geometry <span class="op">(</span><span class="dt">int</span> cycle<span class="op">)</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> volume <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> cell_error <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> face_error <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> cut_cells <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  foreach <span class="op">(</span>reduction<span class="op">(+:</span>volume<span class="op">)</span> reduction<span class="op">(</span>max<span class="op">:</span>cell_error<span class="op">)</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>           reduction<span class="op">(+:</span>cut_cells<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> lo <span class="op">=</span> y <span class="op">-</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">,</span> hi <span class="op">=</span> y <span class="op">+</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">;</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> exact_cs <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> <span class="dv">0</span><span class="op">)</span> <span class="op">-</span> primitive<span class="op">(</span>lo<span class="op">,</span> <span class="dv">0</span><span class="op">))/</span>Delta<span class="op">;</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> exact_cm <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> TEST_PIPE<span class="op">)</span> <span class="op">-</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>                       primitive<span class="op">(</span>lo<span class="op">,</span> TEST_PIPE<span class="op">))/</span>Delta<span class="op">;</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    cell_error <span class="op">=</span> max<span class="op">(</span>cell_error<span class="op">,</span> fabs<span class="op">(</span>cs<span class="op">[]</span> <span class="op">-</span> exact_cs<span class="op">));</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    cell_error <span class="op">=</span> max<span class="op">(</span>cell_error<span class="op">,</span> fabs<span class="op">(</span>cm<span class="op">[]</span> <span class="op">-</span> exact_cm<span class="op">));</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    volume <span class="op">+=</span> cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span> <span class="op">&amp;&amp;</span> cs<span class="op">[]</span> <span class="op">&lt;</span> <span class="fl">1.</span><span class="op">)</span> cut_cells<span class="op">++;</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  foreach_face<span class="op">(</span>x<span class="op">,</span> reduction<span class="op">(</span>max<span class="op">:</span>face_error<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> lo <span class="op">=</span> y <span class="op">-</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">,</span> hi <span class="op">=</span> y <span class="op">+</span> Delta<span class="op">/</span><span class="fl">2.</span><span class="op">;</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> fraction <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> <span class="dv">0</span><span class="op">)</span> <span class="op">-</span> primitive<span class="op">(</span>lo<span class="op">,</span> <span class="dv">0</span><span class="op">))/</span>Delta<span class="op">;</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> metric <span class="op">=</span> <span class="op">(</span>primitive<span class="op">(</span>hi<span class="op">,</span> TEST_PIPE<span class="op">)</span> <span class="op">-</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>                     primitive<span class="op">(</span>lo<span class="op">,</span> TEST_PIPE<span class="op">))/</span>Delta<span class="op">;</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fs<span class="op">.</span>x<span class="op">[]</span> <span class="op">-</span> fraction<span class="op">));</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fm<span class="op">.</span>x<span class="op">[]</span> <span class="op">-</span> metric<span class="op">));</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  foreach_face<span class="op">(</span>y<span class="op">,</span> reduction<span class="op">(</span>max<span class="op">:</span>face_error<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> fraction <span class="op">=</span> y <span class="op">&lt;</span> wall <span class="op">&amp;&amp;</span> <span class="op">(</span>TEST_PIPE <span class="op">||</span> y <span class="op">&gt;</span> <span class="op">-</span>wall<span class="op">)</span> <span class="op">?</span> <span class="fl">1.</span> <span class="op">:</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> metric <span class="op">=</span> TEST_PIPE <span class="op">?</span> fraction<span class="op">*</span>max<span class="op">(</span>y<span class="op">,</span> <span class="fl">1e-20</span><span class="op">)</span> <span class="op">:</span> fraction<span class="op">;</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fs<span class="op">.</span>y<span class="op">[]</span> <span class="op">-</span> fraction<span class="op">));</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    face_error <span class="op">=</span> max<span class="op">(</span>face_error<span class="op">,</span> fabs<span class="op">(</span>fm<span class="op">.</span>y<span class="op">[]</span> <span class="op">-</span> metric<span class="op">));</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> exact_volume <span class="op">=</span> L0<span class="op">*(</span>TEST_PIPE <span class="op">?</span> wall<span class="op">*</span>wall<span class="op">/</span><span class="fl">2.</span> <span class="op">:</span> <span class="fl">2.</span><span class="op">*</span>wall<span class="op">);</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> bad <span class="op">=</span> <span class="op">!</span>isfinite<span class="op">(</span>volume<span class="op">)</span> <span class="op">||</span> fabs<span class="op">(</span>volume <span class="op">-</span> exact_volume<span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1e-11</span> <span class="op">||</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    cell_error <span class="op">&gt;</span> <span class="fl">1e-11</span> <span class="op">||</span> face_error <span class="op">&gt;</span> <span class="fl">1e-11</span> <span class="op">||</span> cut_cells <span class="op">==</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">&quot;geometry pipe=</span><span class="sc">%d</span><span class="st"> cycle=</span><span class="sc">%d</span><span class="st"> volume_error=</span><span class="sc">%g</span><span class="st"> cell_error=</span><span class="sc">%g</span><span class="st"> &quot;</span></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;face_error=</span><span class="sc">%g</span><span class="st"> cuts=</span><span class="sc">%d\n</span><span class="st">&quot;</span><span class="op">,</span> TEST_PIPE<span class="op">,</span> cycle<span class="op">,</span></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>          fabs<span class="op">(</span>volume <span class="op">-</span> exact_volume<span class="op">),</span> cell_error<span class="op">,</span> face_error<span class="op">,</span> cut_cells<span class="op">);</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> bad<span class="op">;</span></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> check_diffusion <span class="op">(</span><span class="dt">int</span> cycle<span class="op">)</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>  scalar capacity<span class="op">[];</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>  face vector diffusivity<span class="op">[];</span></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>  foreach<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    concentration<span class="op">[]</span> <span class="op">=</span> cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span> <span class="op">?</span> <span class="fl">2.</span> <span class="op">:</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>    capacity<span class="op">[]</span> <span class="op">=</span> cm<span class="op">[];</span></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>  foreach_face<span class="op">()</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>    diffusivity<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> fm<span class="op">.</span>x<span class="op">[];</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>  boundary <span class="op">({</span>concentration<span class="op">});</span></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>  mgstats mg <span class="op">=</span> diffusion <span class="op">(</span>concentration<span class="op">,</span> <span class="fl">0.01</span><span class="op">,</span> D <span class="op">=</span> diffusivity<span class="op">,</span></span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>                            theta <span class="op">=</span> capacity<span class="op">);</span></span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> error <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> mass <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> wall_flux <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>  foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>error<span class="op">)</span> reduction<span class="op">(+:</span>mass<span class="op">)</span> reduction<span class="op">(</span>max<span class="op">:</span>wall_flux<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span><span class="op">)</span></span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>      error <span class="op">=</span> max<span class="op">(</span>error<span class="op">,</span> fabs<span class="op">(</span>concentration<span class="op">[]</span> <span class="op">-</span> <span class="fl">2.</span><span class="op">));</span></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>    mass <span class="op">+=</span> concentration<span class="op">[]*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> flux<span class="op">;</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> coefficient <span class="op">=</span> embed_flux<span class="op">(</span>point<span class="op">,</span> concentration<span class="op">,</span> diffusivity<span class="op">,</span> <span class="op">&amp;</span>flux<span class="op">);</span></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>    wall_flux <span class="op">=</span> max<span class="op">(</span>wall_flux<span class="op">,</span> fabs<span class="op">(</span>flux <span class="op">+</span> coefficient<span class="op">*</span>concentration<span class="op">[]));</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> exact_mass <span class="op">=</span> <span class="fl">2.</span><span class="op">*</span>L0<span class="op">*(</span>TEST_PIPE <span class="op">?</span> wall<span class="op">*</span>wall<span class="op">/</span><span class="fl">2.</span> <span class="op">:</span> <span class="fl">2.</span><span class="op">*</span>wall<span class="op">);</span></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> bad <span class="op">=</span> <span class="op">!</span>isfinite<span class="op">(</span>mass<span class="op">)</span> <span class="op">||</span> <span class="op">!</span>isfinite<span class="op">(</span>mg<span class="op">.</span>resa<span class="op">)</span> <span class="op">||</span> error <span class="op">&gt;</span> <span class="fl">1e-9</span> <span class="op">||</span></span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>    fabs<span class="op">(</span>mass <span class="op">-</span> exact_mass<span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1e-9</span> <span class="op">||</span> wall_flux <span class="op">&gt;</span> <span class="fl">1e-12</span><span class="op">;</span></span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">&quot;diffusion pipe=</span><span class="sc">%d</span><span class="st"> cycle=</span><span class="sc">%d</span><span class="st"> error=</span><span class="sc">%g</span><span class="st"> mass_error=</span><span class="sc">%g</span><span class="st"> &quot;</span></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;wall_flux=</span><span class="sc">%g</span><span class="st"> residual=</span><span class="sc">%g\n</span><span class="st">&quot;</span><span class="op">,</span> TEST_PIPE<span class="op">,</span> cycle<span class="op">,</span> error<span class="op">,</span></span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>          fabs<span class="op">(</span>mass <span class="op">-</span> exact_mass<span class="op">),</span> wall_flux<span class="op">,</span> mg<span class="op">.</span>resa<span class="op">);</span></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> bad<span class="op">;</span></span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div>
-                <p>A positive, nonuniform scalar must retain its
-                physical fluid-volume integral. An otherwise identical
-                absorbing wall is a negative control: its scalar
-                integral must decrease measurably.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode c"><code class="sourceCode c"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> check_mass <span class="op">(</span><span class="dt">int</span> cycle<span class="op">)</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  scalar capacity<span class="op">[];</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  face vector diffusivity<span class="op">[];</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> initial_mass <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  foreach<span class="op">(</span>reduction<span class="op">(+:</span>initial_mass<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> value <span class="op">=</span> cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span> <span class="op">?</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>      <span class="fl">2.</span> <span class="op">+</span> <span class="fl">0.2</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>x<span class="op">/</span><span class="fl">2.</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>y<span class="op">/</span>wall<span class="op">)</span> <span class="op">:</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    concentration<span class="op">[]</span> <span class="op">=</span> absorbing<span class="op">[]</span> <span class="op">=</span> value<span class="op">;</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    initial_mass <span class="op">+=</span> value<span class="op">*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  foreach_face<span class="op">()</span></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    diffusivity<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> fm<span class="op">.</span>x<span class="op">[];</span></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  boundary<span class="op">({</span>concentration<span class="op">,</span> absorbing<span class="op">});</span></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> bad <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> step <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> step <span class="op">&lt;</span> <span class="dv">3</span><span class="op">;</span> step<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>scalar field in <span class="op">{</span>concentration<span class="op">,</span> absorbing<span class="op">})</span> <span class="op">{</span></span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>      foreach<span class="op">()</span></span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        capacity<span class="op">[]</span> <span class="op">=</span> cm<span class="op">[];</span></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>      mgstats mg <span class="op">=</span> diffusion<span class="op">(</span>field<span class="op">,</span> <span class="fl">0.01</span><span class="op">,</span> D <span class="op">=</span> diffusivity<span class="op">,</span> theta <span class="op">=</span> capacity<span class="op">);</span></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>      bad <span class="op">|=</span> <span class="op">!</span>isfinite<span class="op">(</span>mg<span class="op">.</span>resa<span class="op">)</span> <span class="op">||</span> mg<span class="op">.</span>resa <span class="op">&gt;</span> <span class="fl">1e-9</span><span class="op">;</span></span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> closed_mass <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> absorbing_mass <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> change <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>  foreach<span class="op">(</span>reduction<span class="op">(+:</span>closed_mass<span class="op">)</span> reduction<span class="op">(+:</span>absorbing_mass<span class="op">)</span></span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>          reduction<span class="op">(</span>max<span class="op">:</span>change<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    closed_mass <span class="op">+=</span> concentration<span class="op">[]*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    absorbing_mass <span class="op">+=</span> absorbing<span class="op">[]*</span>cm<span class="op">[]*</span>sq<span class="op">(</span>Delta<span class="op">);</span></span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>cs<span class="op">[]</span> <span class="op">&gt;</span> <span class="fl">0.</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>      <span class="dt">double</span> initial <span class="op">=</span> <span class="fl">2.</span> <span class="op">+</span> <span class="fl">0.2</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>x<span class="op">/</span><span class="fl">2.</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.1</span><span class="op">*</span>cos<span class="op">(</span>pi<span class="op">*</span>y<span class="op">/</span>wall<span class="op">);</span></span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>      change <span class="op">=</span> max<span class="op">(</span>change<span class="op">,</span> fabs<span class="op">(</span>concentration<span class="op">[]</span> <span class="op">-</span> initial<span class="op">));</span></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>  bad <span class="op">|=</span> <span class="op">!</span>isfinite<span class="op">(</span>closed_mass<span class="op">)</span> <span class="op">||</span> <span class="op">!</span>isfinite<span class="op">(</span>absorbing_mass<span class="op">)</span> <span class="op">||</span></span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    fabs<span class="op">(</span>closed_mass <span class="op">-</span> initial_mass<span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1e-9</span> <span class="op">||</span></span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>    initial_mass <span class="op">-</span> absorbing_mass <span class="op">&lt;</span> <span class="fl">1e-3</span> <span class="op">||</span> change <span class="op">&lt;</span> <span class="fl">1e-5</span><span class="op">;</span></span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">&quot;mass pipe=</span><span class="sc">%d</span><span class="st"> cycle=</span><span class="sc">%d</span><span class="st"> neumann_error=</span><span class="sc">%g</span><span class="st"> dirichlet_loss=</span><span class="sc">%g</span><span class="st"> &quot;</span></span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;field_change=</span><span class="sc">%g\n</span><span class="st">&quot;</span><span class="op">,</span> TEST_PIPE<span class="op">,</span> cycle<span class="op">,</span></span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>          fabs<span class="op">(</span>closed_mass <span class="op">-</span> initial_mass<span class="op">),</span> initial_mass <span class="op">-</span> absorbing_mass<span class="op">,</span> change<span class="op">);</span></span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> bad<span class="op">;</span></span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span></span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>  size<span class="op">(</span><span class="fl">4.</span><span class="op">);</span></span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>  origin<span class="op">(-</span><span class="fl">2.</span><span class="op">,</span> TEST_PIPE <span class="op">?</span> <span class="fl">0.</span> <span class="op">:</span> <span class="op">-</span><span class="fl">2.</span><span class="op">);</span></span>
-<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>  init_grid<span class="op">(</span><span class="dv">16</span><span class="op">);</span></span>
-<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>  TOLERANCE <span class="op">=</span> <span class="fl">1e-11</span><span class="op">;</span></span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>  run<span class="op">();</span></span>
-<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> failed<span class="op">;</span></span>
-<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>event init <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>  concentration<span class="op">.</span>refine <span class="op">=</span> refine_embed_linear<span class="op">;</span></span>
-<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>  set_prolongation<span class="op">(</span>concentration<span class="op">,</span> refine_embed_linear<span class="op">);</span></span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>  set_restriction<span class="op">(</span>concentration<span class="op">,</span> restriction_volume_average<span class="op">);</span></span>
-<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>  absorbing<span class="op">.</span>refine <span class="op">=</span> refine_embed_linear<span class="op">;</span></span>
-<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>  set_prolongation<span class="op">(</span>absorbing<span class="op">,</span> refine_embed_linear<span class="op">);</span></span>
-<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>  set_restriction<span class="op">(</span>absorbing<span class="op">,</span> restriction_volume_average<span class="op">);</span></span>
-<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>  confined_geometry<span class="op">(</span>wall<span class="op">);</span></span>
-<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> cycle <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> cycle <span class="op">&lt;</span> <span class="dv">4</span><span class="op">;</span> cycle<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>    unrefine<span class="op">(</span>level <span class="op">&gt;</span> <span class="dv">4</span><span class="op">);</span></span>
-<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>    confined_geometry<span class="op">(</span>wall<span class="op">);</span></span>
-<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> centre <span class="op">=</span> cycle <span class="op">%</span> <span class="dv">2</span> <span class="op">?</span> <span class="fl">0.75</span> <span class="op">:</span> <span class="op">-</span><span class="fl">0.75</span><span class="op">;</span></span>
-<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>    refine<span class="op">(</span>level <span class="op">&lt;</span> <span class="dv">7</span> <span class="op">&amp;&amp;</span> fabs<span class="op">(</span>x <span class="op">-</span> centre<span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.55</span> <span class="op">&amp;&amp;</span></span>
-<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>           fabs<span class="op">(</span>y <span class="op">-</span> wall<span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.3</span><span class="op">);</span></span>
-<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>    confined_geometry<span class="op">(</span>wall<span class="op">);</span></span>
-<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>    failed <span class="op">|=</span> check_geometry<span class="op">(</span>cycle<span class="op">);</span></span>
-<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>    failed <span class="op">|=</span> check_diffusion<span class="op">(</span>cycle<span class="op">);</span></span>
-<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>    failed <span class="op">|=</span> check_mass<span class="op">(</span>cycle<span class="op">);</span></span>
-<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">&quot;</span><span class="sc">%s</span><span class="st">: embedded </span><span class="sc">%s</span><span class="st"> contracts</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span> failed <span class="op">?</span> <span class="st">&quot;FAIL&quot;</span> <span class="op">:</span> <span class="st">&quot;PASS&quot;</span><span class="op">,</span></span>
-<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>          TEST_PIPE <span class="op">?</span> <span class="st">&quot;pipe&quot;</span> <span class="op">:</span> <span class="st">&quot;channel&quot;</span><span class="op">);</span></span>
-<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div>
             </div>
         </main>
 

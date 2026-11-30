@@ -202,10 +202,10 @@
   </style>
 
   <!-- Critical Meta Tags -->
-  <meta name="description" content="Synthetic-classifier tests for PeScan.findtransition. Run from the repository root: python3 -m unittest discover -s testCases -p 'test.py' -v No Basilisk ins...">
+  <meta name="description" content="Synthetic-classifier tests for PeScan.findtransition. Run from the repository root: python3 -m unittest discover -s testCases -p &#x27;test.py&#x27; -v No Basilisk ins...">
   <meta name="author" content="CoMPhy Lab">
   <meta name="robots" content="index, follow">
-  <meta name="keywords" content="classify, pescan, test, test_all_moving_is_undetermined_not_a_value, test_all_stationary_is_undetermined_not_a_value, test_failed_run_stops_the_search, test_invalid_arguments, test_monotone_threshold_from_above, test_monotone_threshold_is_bracketed_to_tolerance, test_nonmonotone_response_is_reported">
+  <meta name="keywords" content="classifier_from, test_all_moving_is_undetermined_not_a_value, test_all_stationary_is_undetermined_not_a_value, test_coarse_scan_can_miss_a_window_and_says_so, test_duplicate_status_raises, test_failed_run_stops_the_search, test_invalid_arguments, test_missing_status_raises, test_status_and_summary_are_parsed, test_unknown_status_raises">
   <meta name="msapplication-TileColor" content="#da532c">
   <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-title" content="CoMPhy Lab">
@@ -340,6 +340,7 @@
           }, 100); // Short delay to ensure DOM is ready
       });
   </script>
+  <meta name="comphy-docs-sanitiser" content="1">
 </head>
 <body id="top">
 <script>
@@ -435,154 +436,151 @@ window.baseDomain = "https://comphy-lab.org/ActiveDrops";
                     </a>
                 </div>
                 
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">#!/usr/bin/env python3</span></span></code></pre></div></div>
-                <p>Synthetic-classifier tests for
-                PeScan.find_transition.</p>
-                <p>Run from the repository root: python3 -m unittest
-                discover -s testCases -p ’test_*.py’ -v No Basilisk
-                installation is required.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> unittest</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>sys.path.insert(<span class="dv">0</span>, <span class="bu">str</span>(Path(<span class="va">__file__</span>).resolve().parents[<span class="dv">1</span>]))</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> PeScan  <span class="co"># noqa: E402</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> PeScan <span class="im">import</span> FAILED, MOVED, NOT_MOVED, Sample, find_transition, parse_driver_output  <span class="co"># noqa: E402</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classifier_from(fn):</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> classify(pe):</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Sample(pe<span class="op">=</span>pe, status<span class="op">=</span>fn(pe))</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> classify</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FindTransitionTests(unittest.TestCase):</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_monotone_threshold_is_bracketed_to_tolerance(<span class="va">self</span>):</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        pe_c <span class="op">=</span> <span class="fl">1.37</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        calls <span class="op">=</span> []</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> fn(pe):</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>            calls.append(pe)</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> MOVED <span class="cf">if</span> pe <span class="op">&gt;</span> pe_c <span class="cf">else</span> NOT_MOVED</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;bracketed&quot;</span>)</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertTrue(r.tolerance_reached)</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertLess(r.pe_lo, pe_c)</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertGreaterEqual(r.pe_hi, pe_c)</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertLessEqual(r.width, <span class="fl">0.005</span>)</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(<span class="bu">len</span>(r.samples), <span class="bu">len</span>(calls))</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        <span class="co"># every sample is consistent with the bracket</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> s <span class="kw">in</span> r.samples:</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> s.status <span class="op">==</span> NOT_MOVED:</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>                <span class="va">self</span>.assertLessEqual(s.pe, r.pe_lo)</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>            <span class="cf">else</span>:</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>                <span class="va">self</span>.assertGreaterEqual(s.pe, r.pe_hi)</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_monotone_threshold_from_above(<span class="va">self</span>):</span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>        pe_c <span class="op">=</span> <span class="fl">0.42</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED <span class="cf">if</span> pe <span class="op">&gt;</span> pe_c <span class="cf">else</span> NOT_MOVED),</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>                            pe_start<span class="op">=</span><span class="fl">5.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.01</span>,</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;bracketed&quot;</span>)</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertLess(r.pe_lo, pe_c)</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertGreaterEqual(r.pe_hi, pe_c)</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertLessEqual(r.width, <span class="fl">0.01</span>)</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_all_moving_is_undetermined_not_a_value(<span class="va">self</span>):</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>,</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;undetermined&quot;</span>)</span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertIsNone(r.pe_lo)</span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertIn(<span class="st">&quot;pe_min&quot;</span>, r.reason)</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(<span class="bu">min</span>(s.pe <span class="cf">for</span> s <span class="kw">in</span> r.samples), <span class="fl">0.001</span>)</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_all_stationary_is_undetermined_not_a_value(<span class="va">self</span>):</span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: NOT_MOVED), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>,</span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;undetermined&quot;</span>)</span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertIsNone(r.pe_hi)</span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertIn(<span class="st">&quot;pe_max&quot;</span>, r.reason)</span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(<span class="bu">max</span>(s.pe <span class="cf">for</span> s <span class="kw">in</span> r.samples), <span class="fl">100.0</span>)</span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_nonmonotone_response_is_reported(<span class="va">self</span>):</span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>        <span class="co"># moving only inside a window: stationary below 1, moving in (1, 1.4), stationary above</span></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> fn(pe):</span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> MOVED <span class="cf">if</span> <span class="fl">1.0</span> <span class="op">&lt;</span> pe <span class="op">&lt;</span> <span class="fl">1.4</span> <span class="cf">else</span> NOT_MOVED</span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">1.2</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;nonmonotone&quot;</span>)</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertIn(<span class="st">&quot;verification&quot;</span>, r.reason)</span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_coarse_scan_can_miss_a_window_and_says_so(<span class="va">self</span>):</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>        <span class="co"># a window narrower than the step is legitimately reported as undetermined,</span></span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>        <span class="co"># never as a bracketed value</span></span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> fn(pe):</span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> MOVED <span class="cf">if</span> <span class="fl">1.0</span> <span class="op">&lt;</span> pe <span class="op">&lt;</span> <span class="fl">3.0</span> <span class="cf">else</span> NOT_MOVED</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">0.5</span>, step<span class="op">=</span><span class="fl">4.0</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;undetermined&quot;</span>)</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_failed_run_stops_the_search(<span class="va">self</span>):</span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> fn(pe):</span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> FAILED <span class="cf">if</span> pe <span class="op">&gt;</span> <span class="fl">2.0</span> <span class="cf">else</span> NOT_MOVED</span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
-<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;failed&quot;</span>)</span>
-<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertIsNone(r.pe_hi)</span>
-<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_max_runs_caps_bisection_and_reports_width(<span class="va">self</span>):</span>
-<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>        pe_c <span class="op">=</span> <span class="fl">1.37</span></span>
-<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED <span class="cf">if</span> pe <span class="op">&gt;</span> pe_c <span class="cf">else</span> NOT_MOVED),</span>
-<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>                            pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">1e-9</span>,</span>
-<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">6</span>)</span>
-<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">&quot;bracketed&quot;</span>)</span>
-<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertFalse(r.tolerance_reached)</span>
-<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(<span class="bu">len</span>(r.samples), <span class="dv">6</span>)</span>
-<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertLess(r.pe_lo, pe_c)</span>
-<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertGreaterEqual(r.pe_hi, pe_c)</span>
-<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_invalid_arguments(<span class="va">self</span>):</span>
-<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">ValueError</span>):</span>
-<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>            find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED), pe_start<span class="op">=</span><span class="fl">200.0</span>, step<span class="op">=</span><span class="fl">0.5</span>,</span>
-<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">ValueError</span>):</span>
-<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>            find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.0</span>,</span>
-<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
-<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ParseDriverOutputTests(unittest.TestCase):</span>
-<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_status_and_summary_are_parsed(<span class="va">self</span>):</span>
-<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> (<span class="st">&quot;i t ke dist</span><span class="ch">\n</span><span class="st">0 0 0 0</span><span class="ch">\n</span><span class="st">STATUS MOVED</span><span class="ch">\n</span><span class="st">&quot;</span></span>
-<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>               <span class="st">&quot;SUMMARY Pe=2.5 max_level=9 tmax=50 threshold=1 t_end=12.3 i_end=800 &quot;</span></span>
-<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>               <span class="st">&quot;dist_end=1.0012e+00 xcm_end=0.7 ycm_end=0.7 status=MOVED</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>        s <span class="op">=</span> parse_driver_output(out)</span>
-<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(s.status, MOVED)</span>
-<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(s.pe, <span class="fl">2.5</span>)</span>
-<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.assertEqual(s.summary[<span class="st">&quot;t_end&quot;</span>], <span class="st">&quot;12.3&quot;</span>)</span>
-<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_missing_status_raises(<span class="va">self</span>):</span>
-<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">RuntimeError</span>):</span>
-<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>            parse_driver_output(<span class="st">&quot;no status here</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_duplicate_status_raises(<span class="va">self</span>):</span>
-<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">RuntimeError</span>):</span>
-<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>            parse_driver_output(<span class="st">&quot;STATUS MOVED</span><span class="ch">\n</span><span class="st">STATUS NOT_MOVED</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> test_unknown_status_raises(<span class="va">self</span>):</span>
-<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">RuntimeError</span>):</span>
-<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>            parse_driver_output(<span class="st">&quot;STATUS MAYBE</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
-<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>    unittest.main()</span></code></pre></div></div>
+                <div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="co">#!/usr/bin/env python3</span></span></code></pre></div></div>
+<p>Synthetic-classifier tests for PeScan.find_transition.</p>
+<p>Run from the repository root: python3 -m unittest discover -s
+testCases -p ’test_*.py’ -v No Basilisk installation is required.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> sys</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> unittest</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>sys.path.insert(<span class="dv">0</span>, <span class="bu">str</span>(Path(<span class="va">__file__</span>).resolve().parents[<span class="dv">1</span>]))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> PeScan  <span class="co"># noqa: E402</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> PeScan <span class="im">import</span> FAILED, MOVED, NOT_MOVED, Sample, find_transition, parse_driver_output  <span class="co"># noqa: E402</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> classifier_from(fn):</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> classify(pe):</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> Sample(pe<span class="op">=</span>pe, status<span class="op">=</span>fn(pe))</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> classify</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">class</span> FindTransitionTests(unittest.TestCase):</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_monotone_threshold_is_bracketed_to_tolerance(<span class="va">self</span>):</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        pe_c <span class="op">=</span> <span class="fl">1.37</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        calls <span class="op">=</span> []</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="kw">def</span> fn(pe):</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            calls.append(pe)</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> MOVED <span class="cf">if</span> pe <span class="op">&gt;</span> pe_c <span class="cf">else</span> NOT_MOVED</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"bracketed"</span>)</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertTrue(r.tolerance_reached)</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertLess(r.pe_lo, pe_c)</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertGreaterEqual(r.pe_hi, pe_c)</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertLessEqual(r.width, <span class="fl">0.005</span>)</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(<span class="bu">len</span>(r.samples), <span class="bu">len</span>(calls))</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="co"># every sample is consistent with the bracket</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">for</span> s <span class="kw">in</span> r.samples:</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> s.status <span class="op">==</span> NOT_MOVED:</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="va">self</span>.assertLessEqual(s.pe, r.pe_lo)</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">else</span>:</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="va">self</span>.assertGreaterEqual(s.pe, r.pe_hi)</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_monotone_threshold_from_above(<span class="va">self</span>):</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        pe_c <span class="op">=</span> <span class="fl">0.42</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED <span class="cf">if</span> pe <span class="op">&gt;</span> pe_c <span class="cf">else</span> NOT_MOVED),</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_start<span class="op">=</span><span class="fl">5.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.01</span>,</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"bracketed"</span>)</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertLess(r.pe_lo, pe_c)</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertGreaterEqual(r.pe_hi, pe_c)</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertLessEqual(r.width, <span class="fl">0.01</span>)</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_all_moving_is_undetermined_not_a_value(<span class="va">self</span>):</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>,</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"undetermined"</span>)</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertIsNone(r.pe_lo)</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertIn(<span class="st">"pe_min"</span>, r.reason)</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(<span class="bu">min</span>(s.pe <span class="cf">for</span> s <span class="kw">in</span> r.samples), <span class="fl">0.001</span>)</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_all_stationary_is_undetermined_not_a_value(<span class="va">self</span>):</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: NOT_MOVED), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>,</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"undetermined"</span>)</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertIsNone(r.pe_hi)</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertIn(<span class="st">"pe_max"</span>, r.reason)</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(<span class="bu">max</span>(s.pe <span class="cf">for</span> s <span class="kw">in</span> r.samples), <span class="fl">100.0</span>)</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_nonmonotone_response_is_reported(<span class="va">self</span>):</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="co"># moving only inside a window: stationary below 1, moving in (1, 1.4), stationary above</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="kw">def</span> fn(pe):</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> MOVED <span class="cf">if</span> <span class="fl">1.0</span> <span class="op">&lt;</span> pe <span class="op">&lt;</span> <span class="fl">1.4</span> <span class="cf">else</span> NOT_MOVED</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">1.2</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"nonmonotone"</span>)</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertIn(<span class="st">"verification"</span>, r.reason)</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_coarse_scan_can_miss_a_window_and_says_so(<span class="va">self</span>):</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="co"># a window narrower than the step is legitimately reported as undetermined,</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="co"># never as a bracketed value</span></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="kw">def</span> fn(pe):</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> MOVED <span class="cf">if</span> <span class="fl">1.0</span> <span class="op">&lt;</span> pe <span class="op">&lt;</span> <span class="fl">3.0</span> <span class="cf">else</span> NOT_MOVED</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">0.5</span>, step<span class="op">=</span><span class="fl">4.0</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"undetermined"</span>)</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_failed_run_stops_the_search(<span class="va">self</span>):</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="kw">def</span> fn(pe):</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> FAILED <span class="cf">if</span> pe <span class="op">&gt;</span> <span class="fl">2.0</span> <span class="cf">else</span> NOT_MOVED</span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(fn), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">0.005</span>,</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"failed"</span>)</span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertIsNone(r.pe_hi)</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_max_runs_caps_bisection_and_reports_width(<span class="va">self</span>):</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        pe_c <span class="op">=</span> <span class="fl">1.37</span></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        r <span class="op">=</span> find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED <span class="cf">if</span> pe <span class="op">&gt;</span> pe_c <span class="cf">else</span> NOT_MOVED),</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.5</span>, tol<span class="op">=</span><span class="fl">1e-9</span>,</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">6</span>)</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(r.outcome, <span class="st">"bracketed"</span>)</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertFalse(r.tolerance_reached)</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(<span class="bu">len</span>(r.samples), <span class="dv">6</span>)</span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertLess(r.pe_lo, pe_c)</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertGreaterEqual(r.pe_hi, pe_c)</span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_invalid_arguments(<span class="va">self</span>):</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">ValueError</span>):</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED), pe_start<span class="op">=</span><span class="fl">200.0</span>, step<span class="op">=</span><span class="fl">0.5</span>,</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">ValueError</span>):</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            find_transition(classifier_from(<span class="kw">lambda</span> pe: MOVED), pe_start<span class="op">=</span><span class="fl">1.0</span>, step<span class="op">=</span><span class="fl">0.0</span>,</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                            tol<span class="op">=</span><span class="fl">0.005</span>, pe_min<span class="op">=</span><span class="fl">0.001</span>, pe_max<span class="op">=</span><span class="fl">100.0</span>, max_runs<span class="op">=</span><span class="dv">60</span>)</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">class</span> ParseDriverOutputTests(unittest.TestCase):</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_status_and_summary_are_parsed(<span class="va">self</span>):</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        out <span class="op">=</span> (<span class="st">"i t ke dist</span><span class="ch">\n</span><span class="st">0 0 0 0</span><span class="ch">\n</span><span class="st">STATUS MOVED</span><span class="ch">\n</span><span class="st">"</span></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>               <span class="st">"SUMMARY Pe=2.5 max_level=9 tmax=50 threshold=1 t_end=12.3 i_end=800 "</span></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>               <span class="st">"dist_end=1.0012e+00 xcm_end=0.7 ycm_end=0.7 status=MOVED</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        s <span class="op">=</span> parse_driver_output(out)</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(s.status, MOVED)</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(s.pe, <span class="fl">2.5</span>)</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="va">self</span>.assertEqual(s.summary[<span class="st">"t_end"</span>], <span class="st">"12.3"</span>)</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_missing_status_raises(<span class="va">self</span>):</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">RuntimeError</span>):</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            parse_driver_output(<span class="st">"no status here</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_duplicate_status_raises(<span class="va">self</span>):</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">RuntimeError</span>):</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            parse_driver_output(<span class="st">"STATUS MOVED</span><span class="ch">\n</span><span class="st">STATUS NOT_MOVED</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> test_unknown_status_raises(<span class="va">self</span>):</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">with</span> <span class="va">self</span>.assertRaises(<span class="pp">RuntimeError</span>):</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            parse_driver_output(<span class="st">"STATUS MAYBE</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    unittest.main()</span></code></pre></div></div>
+
             </div>
         </main>
 

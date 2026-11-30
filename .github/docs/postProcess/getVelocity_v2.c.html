@@ -59,20 +59,20 @@
       --color-primary: #0066cc;
       --color-secondary: #036;
       --color-accent: #0099ff;
-
+      
       /* UI elements */
       --color-header-bg: #f5f5f5;
       --color-footer-bg: #2d2e33;
       --color-border: #e0e0e0;
       --color-input-bg: #f9f9f9;
-
+      
       /* Component colors */
       --color-preloader-bg: #ffffff;
       --color-loader: #0066cc;
       --color-card-bg: #ffffff;
       --color-code-bg: #f5f5f5;
     }
-
+    
     /* Dark theme variables applied via media query when JS is disabled */
     @media (prefers-color-scheme: dark) {
       :root:not(.theme-set) {
@@ -82,13 +82,13 @@
         --color-primary: #4d9fff;
         --color-secondary: #88ccff;
         --color-accent: #00bfff;
-
+        
         /* UI elements - dark mode */
         --color-header-bg: #121212;
         --color-footer-bg: #121212;
         --color-border: #333;
         --color-input-bg: #2d2d2d;
-
+        
         /* Component colors - dark mode */
         --color-preloader-bg: #1a1a1a;
         --color-loader: #4d9fff;
@@ -96,7 +96,7 @@
         --color-code-bg: #2d2d2d;
       }
     }
-
+    
     /* When JS sets the theme explicitly via data attribute */
     [data-theme="dark"] {
       /* Base colors - dark mode */
@@ -105,36 +105,36 @@
       --color-primary: #4d9fff;
       --color-secondary: #88ccff;
       --color-accent: #00bfff;
-
+      
       /* UI elements - dark mode */
       --color-header-bg: #121212;
       --color-footer-bg: #121212;
       --color-border: #333;
       --color-input-bg: #2d2d2d;
-
+      
       /* Component colors - dark mode */
       --color-preloader-bg: #1a1a1a;
       --color-loader: #4d9fff;
       --color-card-bg: #222;
       --color-code-bg: #2d2d2d;
     }
-
+    
     /* Prevent transition flashes during initial load */
     html:not(.transitions-enabled) * {
       transition: none !important;
     }
-
+    
     /* Apply theme to preloader and early elements */
     #preloader {
       background-color: var(--color-preloader-bg);
       color: var(--color-text);
     }
-
+    
     #loader {
       border-color: var(--color-loader);
       border-top-color: transparent;
     }
-
+    
     /* Noscript warning */
     .noscript-warning {
       background-color: var(--color-primary);
@@ -147,7 +147,7 @@
       right: 0;
       z-index: 1000;
     }
-
+    
     /* Theme indicator for no-JS */
     .theme-indicator {
       padding: 5px 10px;
@@ -156,12 +156,12 @@
       color: var(--color-text);
       text-align: center;
     }
-
+    
     /* Hide JS-only elements when no JS */
     .no-js .js-only {
       display: none !important;
     }
-
+    
     /* Show no-JS alternatives */
     .js .no-js-only {
       display: none !important;
@@ -172,7 +172,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="base-url" content="..">
   <title>postProcess/getVelocity_v2.c | ActiveDrops</title>
-
+  
   <!-- Critical CSS for fastest paint -->
   <style>
       .s-intro__title {
@@ -182,19 +182,19 @@
       .s-header {
           visibility: visible;
       }
-
+      
       /* Ensure theme toggle properly styled immediately */
       .theme-toggle {
           background-color: var(--color-background);
           color: var(--color-text);
       }
-
+      
       /* Control SVG visibility based on theme */
       [data-theme="dark"] .theme-toggle-icon.sun,
       :root:not([data-theme="dark"]) .theme-toggle-icon.moon {
           display: block;
       }
-
+      
       [data-theme="dark"] .theme-toggle-icon.moon,
       :root:not([data-theme="dark"]) .theme-toggle-icon.sun {
           display: none;
@@ -202,7 +202,7 @@
   </style>
 
   <!-- Critical Meta Tags -->
-  <meta name="description" content="char filename[512]; double xcm1 , ycm2; scalar f[]; int main(int a, char const arguments[]) { if (a != 2) { fprintf (stderr, 'usage: getVelocityv2 ...">
+  <meta name="description" content="char filename[512]; double xcm1 , ycm2; scalar f[]; int main(int a, char const arguments[]) { if (a != 2) { fprintf (stderr, &#x27;usage: getVelocityv2 ...">
   <meta name="author" content="CoMPhy Lab">
   <meta name="robots" content="index, follow">
   <meta name="keywords" content="fractions.h, getvelocity, navier-stokes/centered.h">
@@ -258,7 +258,7 @@
   <!-- MathJax safe mode with links off: maths in page text cannot create links of any kind -->
   <script>window.MathJax = {loader: {load: ['ui/safe']}, options: {safeOptions: {allow: {URLs: 'none'}}}};</script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha384-Wuix6BuhrWbjDBs24bXrjf4ZQ5aFeFWBuKkFekO2t8xFU0iNaLQfp2K6/1Nxveei" crossorigin="anonymous" id="MathJax-script"></script>
-
+  
   <!-- Optimize page load performance -->
   <script>
     // Preconnect to critical domains
@@ -266,21 +266,21 @@
       'https://cdnjs.cloudflare.com',
       'https://cdn.jsdelivr.net'
     ];
-
+    
     preconnectDomains.forEach(domain => {
       const link = document.createElement('link');
       link.rel = 'preconnect';
       link.href = domain;
       link.crossOrigin = 'anonymous';
       document.head.appendChild(link);
-
+      
       // Also add DNS prefetch as fallback
       const dnsLink = document.createElement('link');
       dnsLink.rel = 'dns-prefetch';
       dnsLink.href = domain;
       document.head.appendChild(dnsLink);
     });
-
+    
     // Detect when document is fully loaded to remove preloader
     window.addEventListener('load', function() {
       const preloader = document.getElementById('preloader');
@@ -307,11 +307,11 @@
         document.head.appendChild(link);
         return link;
       }
-
+      
       // Check if we're on localhost
       if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         // Use hardcoded version numbers for reliable loading
-
+        
         // Load Font Awesome using multiple CDNs to maximize reliability for local development
         loadStylesheet('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css');
         // Backup CDN if the first one fails
@@ -332,7 +332,7 @@
       // Mark page as JS-enabled and manage transitions
       document.documentElement.classList.remove('no-js');
       document.documentElement.classList.add('js');
-
+      
       // Allow CSS transitions after initial load to prevent transition flashes
       window.addEventListener('DOMContentLoaded', () => {
           setTimeout(() => {
@@ -340,6 +340,7 @@
           }, 100); // Short delay to ensure DOM is ready
       });
   </script>
+  <meta name="comphy-docs-sanitiser" content="1">
 </head>
 <body id="top">
 <script>
@@ -423,45 +424,40 @@ window.baseDomain = "https://comphy-lab.org/ActiveDrops";
 
         <!-- Main content -->
         <main class="content">
-
+            
             <div class="page-content">
-
+                
                                 <h1 class="page-title">postProcess/getVelocity_v2.c</h1>
-
-
+                
+                                
                                 <div class="raw-file-button-container">
                     <a href="https://github.com/comphy-lab/ActiveDrops/raw/main/postProcess/getVelocity_v2.c" class="raw-file-button" target="_blank" rel="noopener noreferrer">
                         <i class="fa-brands fa-github"></i> See raw file
                     </a>
                 </div>
+                
+                <p>#include “navier-stokes/centered.h” #include “fractions.h”</p>
+<p>char filename[512]; double xcm1 , ycm2;</p>
+<p>scalar f[];</p>
+<p>int main(int a, char const <em>arguments[]) { if (a != 2) { fprintf
+(stderr, “usage: getVelocity_v2 ”); return 1; } if (snprintf
+(filename, sizeof(filename), “%s”, arguments[1]) &gt;= (int)
+sizeof(filename)) { fprintf (stderr, “error: snapshot path longer than
+%zu characters”, sizeof(filename) - 1); return 1; } if (!restore (file =
+filename)) { fprintf (stderr, “error: could not restore %s”, filename);
+return 1; } f.prolongation = fraction_refine; boundary((scalar </em>){f,
+u.x, u.y});</p>
+<p>double sumv1 = 0.; double sumv2 = 0.; double sumf = 0.;</p>
+<p>/* Volume-weighted centroid, consistent with getCM.c and the
+driver.</p>
+<p>foreach (reduction(+:sumv1) reduction(+:sumv2) reduction(+:sumf)) {
+double ff = clamp(f[], 0., 1.); sumv1 += ff<em>x</em>dv(); sumv2 +=
+ff<em>y</em>dv(); sumf += ff<em>dv(); } if (!(sumf &gt; 0.)) { fprintf
+(ferr, “0 0 %f”, t); return 1; } xcm1 = sumv1/sumf; ycm2 = sumv2/sumf;
+boundary((scalar </em>){f, u.x, u.y}); FILE * fp = ferr; fprintf(fp, “%f
+%f %f”, interpolate(u.x,xcm1, ycm2), interpolate(u.y,xcm1, ycm2), t);
+fflush (fp); return 0; }</p>
 
-                <p>#include “navier-stokes/centered.h” #include
-                “fractions.h”</p>
-                <p>char filename[512]; double xcm1 , ycm2;</p>
-                <p>scalar f[];</p>
-                <p>int main(int a, char const <em>arguments[]) { if (a
-                != 2) { fprintf (stderr, “usage: getVelocity_v2
-                <snapshot>”); return 1; } if (snprintf (filename,
-                sizeof(filename), “%s”, arguments[1]) &gt;= (int)
-                sizeof(filename)) { fprintf (stderr, “error: snapshot
-                path longer than %zu characters”, sizeof(filename) - 1);
-                return 1; } if (!restore (file = filename)) { fprintf
-                (stderr, “error: could not restore %s”, filename);
-                return 1; } f.prolongation = fraction_refine;
-                boundary((scalar </em>){f, u.x, u.y});</p>
-                <p>double sumv1 = 0.; double sumv2 = 0.; double sumf =
-                0.;</p>
-                <p>/* Volume-weighted centroid, consistent with getCM.c
-                and the driver.</p>
-                <p>foreach (reduction(+:sumv1) reduction(+:sumv2)
-                reduction(+:sumf)) { double ff = clamp(f[], 0., 1.);
-                sumv1 += ff<em>x</em>dv(); sumv2 += ff<em>y</em>dv();
-                sumf += ff<em>dv(); } if (!(sumf &gt; 0.)) { fprintf
-                (ferr, “0 0 %f”, t); return 1; } xcm1 = sumv1/sumf; ycm2
-                = sumv2/sumf; boundary((scalar </em>){f, u.x, u.y});
-                FILE * fp = ferr; fprintf(fp, “%f %f %f”,
-                interpolate(u.x,xcm1, ycm2), interpolate(u.y,xcm1,
-                ycm2), t); fflush (fp); return 0; }</p>
             </div>
         </main>
 

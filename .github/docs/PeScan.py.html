@@ -205,7 +205,7 @@
   <meta name="description" content="Bracketed search for the finite-time onset of self-propulsion in Pe. Each sample is one case run through runSimulation.sh with a generated parameter file (th...">
   <meta name="author" content="CoMPhy Lab">
   <meta name="robots" content="index, follow">
-  <meta name="keywords" content="build_parser, class, classify, finalise_failure, main, parse_driver_output, record, result, width, write_case_params">
+  <meta name="keywords" content="build_parser, class, classify, consistent, finalise_failure, parse_driver_output, pescan, result, width, write_case_params">
   <meta name="msapplication-TileColor" content="#da532c">
   <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-title" content="CoMPhy Lab">
@@ -340,6 +340,7 @@
           }, 100); // Short delay to ensure DOM is ready
       });
   </script>
+  <meta name="comphy-docs-sanitiser" content="1">
 </head>
 <body id="top">
 <script>
@@ -435,425 +436,407 @@ window.baseDomain = "https://comphy-lab.org/ActiveDrops";
                     </a>
                 </div>
                 
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">#!/usr/bin/env python3</span></span></code></pre></div></div>
-                <p>Bracketed search for the finite-time onset of
-                self-propulsion in Pe.</p>
-                <p>Each sample is one case run through
-                <code>runSimulation.sh</code> with a generated parameter
-                file (the base file plus <code>CaseNo</code>,
-                <code>Pe</code>, <code>tmax</code>,
-                <code>MAXlevel</code>, <code>tsnap</code> and
-                <code>threshold</code>), so every scan case lives in
-                <code>simulationCases/c&lt;CaseNo&gt;/</code> exactly
-                like a hand-run case. The driver classifies a run as
-                <code>MOVED</code> (the drop centroid moved by more than
-                <code>threshold</code> before <code>tmax</code>),
-                <code>NOT_MOVED</code> (it did not within the
-                observation window) or <code>FAILED</code> (the run
-                stopped on a numerical failure).</p>
-                <p>The search first establishes a bracket, one
-                <code>NOT_MOVED</code> and one <code>MOVED</code>
-                endpoint, then bisects it, then takes verification
-                samples outside the bracket. It reports the transition
-                as an interval <code>[pe_lo, pe_hi]</code> with
-                <code>pe_lo</code> stationary and <code>pe_hi</code>
-                moving, never as a rounded point value. If no bracket
-                exists inside <code>[pe_min, pe_max]</code> the result
-                is explicitly <code>undetermined</code>.</p>
-                <p>Every run is recorded (Pe, CaseNo, status, final
-                time, final displacement and the driver’s SUMMARY line)
-                in a JSON results file so that the classification
-                convention, resolution and observation horizon travel
-                with the number.</p>
-                <p>The classification is a finite-time,
-                finite-displacement convention: near onset slow growth
-                can be censored by <code>tmax</code>. Refine
-                <code>tmax</code>, <code>threshold</code> and
-                <code>MAXlevel</code> near the transition and inspect
-                each case’s <code>log.dat</code> for the displacement
-                history before quoting a value.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> __future__ <span class="im">import</span> annotations</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> argparse</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> dataclasses</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> subprocess</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> typing <span class="im">import</span> Callable, Dict, List, Optional</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>MOVED <span class="op">=</span> <span class="st">&quot;MOVED&quot;</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>NOT_MOVED <span class="op">=</span> <span class="st">&quot;NOT_MOVED&quot;</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>FAILED <span class="op">=</span> <span class="st">&quot;FAILED&quot;</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>STATUSES <span class="op">=</span> (MOVED, NOT_MOVED, FAILED)</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>REPO_ROOT <span class="op">=</span> Path(<span class="va">__file__</span>).resolve().parent</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="at">@dataclasses.dataclass</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Sample:</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    pe: <span class="bu">float</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    status: <span class="bu">str</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    summary: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    case_no: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="at">@dataclasses.dataclass</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ScanResult:</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    outcome: <span class="bu">str</span>                   <span class="co"># &quot;bracketed&quot; | &quot;undetermined&quot; | &quot;failed&quot; | &quot;nonmonotone&quot;</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    pe_lo: Optional[<span class="bu">float</span>]         <span class="co"># largest Pe classified NOT_MOVED below the bracket</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    pe_hi: Optional[<span class="bu">float</span>]         <span class="co"># smallest Pe classified MOVED above the bracket</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    reason: <span class="bu">str</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    samples: List[Sample]</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    tolerance_reached: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">@property</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> width(<span class="va">self</span>) <span class="op">-&gt;</span> Optional[<span class="bu">float</span>]:</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="va">self</span>.pe_lo <span class="kw">is</span> <span class="va">None</span> <span class="kw">or</span> <span class="va">self</span>.pe_hi <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="va">None</span></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.pe_hi <span class="op">-</span> <span class="va">self</span>.pe_lo</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> to_dict(<span class="va">self</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;outcome&quot;</span>: <span class="va">self</span>.outcome,</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;pe_lo&quot;</span>: <span class="va">self</span>.pe_lo,</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;pe_hi&quot;</span>: <span class="va">self</span>.pe_hi,</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;width&quot;</span>: <span class="va">self</span>.width,</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;tolerance_reached&quot;</span>: <span class="va">self</span>.tolerance_reached,</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;reason&quot;</span>: <span class="va">self</span>.reason,</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;samples&quot;</span>: [dataclasses.asdict(s) <span class="cf">for</span> s <span class="kw">in</span> <span class="va">self</span>.samples],</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>        }</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>Classifier <span class="op">=</span> Callable[[<span class="bu">float</span>], Sample]</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parse_driver_output(out: <span class="bu">str</span>) <span class="op">-&gt;</span> Sample:</span></code></pre></div></div>
-                <p>Extract the single STATUS line and the SUMMARY
-                key=value line.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>    status <span class="op">=</span> <span class="va">None</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> <span class="va">None</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> raw <span class="kw">in</span> out.splitlines():</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        line <span class="op">=</span> raw.strip()</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> line.startswith(<span class="st">&quot;STATUS &quot;</span>):</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>            value <span class="op">=</span> line[<span class="bu">len</span>(<span class="st">&quot;STATUS &quot;</span>):].strip()</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> value <span class="kw">not</span> <span class="kw">in</span> STATUSES:</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>                <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="ss">f&quot;Unknown STATUS value &#39;</span><span class="sc">{</span>value<span class="sc">}</span><span class="ss">&#39;&quot;</span>)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> status <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>                <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="st">&quot;Driver printed more than one STATUS line&quot;</span>)</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>            status <span class="op">=</span> value</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elif</span> line.startswith(<span class="st">&quot;SUMMARY &quot;</span>):</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> {}</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> token <span class="kw">in</span> line[<span class="bu">len</span>(<span class="st">&quot;SUMMARY &quot;</span>):].split():</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> <span class="st">&quot;=&quot;</span> <span class="kw">in</span> token:</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>                    key, value <span class="op">=</span> token.split(<span class="st">&quot;=&quot;</span>, <span class="dv">1</span>)</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>                    summary[key] <span class="op">=</span> value</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> status <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        tail <span class="op">=</span> <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>.join(out.splitlines()[<span class="op">-</span><span class="dv">20</span>:])</span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="ss">f&quot;Did not find STATUS line in output.</span><span class="ch">\n</span><span class="ss">--- tail ---</span><span class="ch">\n</span><span class="sc">{</span>tail<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    pe <span class="op">=</span> math.nan</span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> summary <span class="kw">and</span> <span class="st">&quot;Pe&quot;</span> <span class="kw">in</span> summary:</span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span>:</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>            pe <span class="op">=</span> <span class="bu">float</span>(summary[<span class="st">&quot;Pe&quot;</span>])</span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">except</span> <span class="pp">ValueError</span> <span class="im">as</span> exc:</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>            <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="ss">f&quot;Unparsable SUMMARY Pe value &#39;</span><span class="sc">{</span>summary[<span class="st">&#39;Pe&#39;</span>]<span class="sc">}</span><span class="ss">&#39;&quot;</span>) <span class="im">from</span> exc</span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Sample(pe<span class="op">=</span>pe, status<span class="op">=</span>status, summary<span class="op">=</span>summary)</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> write_case_params(base: Path, target: Path, overrides: Dict[<span class="bu">str</span>, <span class="bu">object</span>]) <span class="op">-&gt;</span> <span class="va">None</span>:</span></code></pre></div></div>
-                <p>Copy <code>base</code> to <code>target</code> with
-                <code>key=value</code> overrides applied.</p>
-                <p>Existing keys are replaced in place; missing keys are
-                appended. Comments and unrelated lines are
-                preserved.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>    lines <span class="op">=</span> base.read_text().splitlines()</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    remaining <span class="op">=</span> <span class="bu">dict</span>(overrides)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    out: List[<span class="bu">str</span>] <span class="op">=</span> []</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> line <span class="kw">in</span> lines:</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> re.match(<span class="vs">r&quot;</span><span class="dv">^\s</span><span class="op">*</span><span class="kw">(</span><span class="pp">[A-Za-z0-9_]</span><span class="op">+</span><span class="kw">)</span><span class="dv">\s</span><span class="op">*</span><span class="vs">=&quot;</span>, line)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> m <span class="kw">and</span> m.group(<span class="dv">1</span>) <span class="kw">in</span> remaining:</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>            key <span class="op">=</span> m.group(<span class="dv">1</span>)</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>            out.append(<span class="ss">f&quot;</span><span class="sc">{</span>key<span class="sc">}</span><span class="ss">=</span><span class="sc">{</span>remaining<span class="sc">.</span>pop(key)<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>            out.append(line)</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> key, value <span class="kw">in</span> remaining.items():</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        out.append(<span class="ss">f&quot;</span><span class="sc">{</span>key<span class="sc">}</span><span class="ss">=</span><span class="sc">{</span>value<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    target.write_text(<span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>.join(out) <span class="op">+</span> <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_runner_classifier(base_params: Path, case_start: <span class="bu">int</span>, tmax: <span class="bu">float</span>, tsnap: <span class="bu">float</span>,</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>                           max_level: <span class="bu">int</span>, threshold: <span class="bu">float</span>, exec_name: <span class="bu">str</span>,</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>                           threads: <span class="bu">int</span>, scan_dir: Path, verbose: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Classifier:</span></code></pre></div></div>
-                <p>Classifier that runs one case per Pe through
-                <code>runSimulation.sh</code>.</p>
-                <p>Case numbers start at <code>case_start</code> and
-                increase by one per sample; the generated parameter
-                files are kept in <code>scan_dir</code> next to the
-                results.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>    state <span class="op">=</span> {<span class="st">&quot;case_no&quot;</span>: case_start}</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    runner <span class="op">=</span> REPO_ROOT <span class="op">/</span> <span class="st">&quot;runSimulation.sh&quot;</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> classify(pe: <span class="bu">float</span>) <span class="op">-&gt;</span> Sample:</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        case_no <span class="op">=</span> state[<span class="st">&quot;case_no&quot;</span>]</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        state[<span class="st">&quot;case_no&quot;</span>] <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        params <span class="op">=</span> scan_dir <span class="op">/</span> <span class="ss">f&quot;case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.params&quot;</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        write_case_params(base_params, params, {</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;CaseNo&quot;</span>: case_no, <span class="st">&quot;Pe&quot;</span>: <span class="ss">f&quot;</span><span class="sc">{</span>pe<span class="sc">:.10g}</span><span class="ss">&quot;</span>, <span class="st">&quot;tmax&quot;</span>: <span class="ss">f&quot;</span><span class="sc">{</span>tmax<span class="sc">:.10g}</span><span class="ss">&quot;</span>,</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;tsnap&quot;</span>: <span class="ss">f&quot;</span><span class="sc">{</span>tsnap<span class="sc">:.10g}</span><span class="ss">&quot;</span>, <span class="st">&quot;MAXlevel&quot;</span>: max_level,</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;threshold&quot;</span>: <span class="ss">f&quot;</span><span class="sc">{</span>threshold<span class="sc">:.10g}</span><span class="ss">&quot;</span>,</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        })</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        cmd <span class="op">=</span> [<span class="st">&quot;bash&quot;</span>, <span class="bu">str</span>(runner), <span class="bu">str</span>(params), <span class="st">&quot;--exec&quot;</span>, exec_name,</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>               <span class="st">&quot;--threads&quot;</span>, <span class="bu">str</span>(threads)]</span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        proc <span class="op">=</span> subprocess.run(cmd, stdout<span class="op">=</span>subprocess.PIPE, stderr<span class="op">=</span>subprocess.PIPE,</span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>                              universal_newlines<span class="op">=</span><span class="va">True</span>, cwd<span class="op">=</span>REPO_ROOT)</span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        (scan_dir <span class="op">/</span> <span class="ss">f&quot;case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.stdout.txt&quot;</span>).write_text(proc.stdout)</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>        (scan_dir <span class="op">/</span> <span class="ss">f&quot;case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.stderr.txt&quot;</span>).write_text(proc.stderr)</span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">try</span>:</span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>            sample <span class="op">=</span> parse_driver_output(proc.stdout)</span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">except</span> <span class="pp">RuntimeError</span> <span class="im">as</span> exc:</span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>            <span class="co"># A crashed or unparsable run is not classifiable. Record it as FAILED so</span></span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>            <span class="co"># the search stops with every earlier sample intact in the results file.</span></span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="ss">f&quot;Pe=</span><span class="sc">{</span>pe<span class="sc">:.6g}</span><span class="ss"> (case </span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">) -&gt; unparsable driver output &quot;</span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>                  <span class="ss">f&quot;(exit </span><span class="sc">{</span>proc<span class="sc">.</span>returncode<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">); recorded as </span><span class="sc">{</span>FAILED<span class="sc">}</span><span class="ss">, see &quot;</span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>                  <span class="ss">f&quot;</span><span class="sc">{</span>scan_dir <span class="op">/</span> <span class="ss">f&#39;case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.stderr.txt&#39;</span><span class="sc">}</span><span class="ss">&quot;</span>, flush<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> Sample(pe<span class="op">=</span>pe, status<span class="op">=</span>FAILED, case_no<span class="op">=</span>case_no,</span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>                          summary<span class="op">=</span>{<span class="st">&quot;error&quot;</span>: <span class="ss">f&quot;exit=</span><span class="sc">{</span>proc<span class="sc">.</span>returncode<span class="sc">}</span><span class="ss">&quot;</span>})</span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>        sample.pe <span class="op">=</span> pe</span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        sample.case_no <span class="op">=</span> case_no</span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> verbose:</span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>            t_end <span class="op">=</span> sample.summary.get(<span class="st">&quot;t_end&quot;</span>, <span class="st">&quot;?&quot;</span>) <span class="cf">if</span> sample.summary <span class="cf">else</span> <span class="st">&quot;?&quot;</span></span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>            d_end <span class="op">=</span> sample.summary.get(<span class="st">&quot;dist_end&quot;</span>, <span class="st">&quot;?&quot;</span>) <span class="cf">if</span> sample.summary <span class="cf">else</span> <span class="st">&quot;?&quot;</span></span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>            <span class="bu">print</span>(<span class="ss">f&quot;Pe=</span><span class="sc">{</span>pe<span class="sc">:.6g}</span><span class="ss"> (case </span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">) -&gt; </span><span class="sc">{</span>sample<span class="sc">.</span>status<span class="sc">}</span><span class="ss"> &quot;</span></span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>                  <span class="ss">f&quot;(t_end=</span><span class="sc">{</span>t_end<span class="sc">}</span><span class="ss">, dist_end=</span><span class="sc">{</span>d_end<span class="sc">}</span><span class="ss">)&quot;</span>, flush<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> sample</span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> classify</span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> find_transition(classify: Classifier, pe_start: <span class="bu">float</span>, step: <span class="bu">float</span>, tol: <span class="bu">float</span>,</span>
-<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>                    pe_min: <span class="bu">float</span>, pe_max: <span class="bu">float</span>, max_runs: <span class="bu">int</span>,</span>
-<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>                    growth: <span class="bu">float</span> <span class="op">=</span> <span class="fl">2.0</span>, verify: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1</span>) <span class="op">-&gt;</span> ScanResult:</span></code></pre></div></div>
-                <p>Bracket first, then bisect, then verify.</p>
-                <p><code>classify</code> maps Pe to a Sample. Bisection
-                presumes a monotone response (stationary below onset,
-                moving above) and cannot by itself detect a violation,
-                because every sample inside a bracket is consistent with
-                it. After the bracket has converged, <code>verify</code>
-                additional samples are taken on each side, at distances
-                <code>step, 2*step, ...</code> outside the bracket, and
-                checked against every earlier sample. A stationary
-                sample above a moving one ends the search with outcome
-                <code>nonmonotone</code> and the full sample table. This
-                is a bounded check, not a proof of monotonicity.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> (pe_min <span class="op">&lt;</span> pe_max):</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">&quot;pe_min must be smaller than pe_max&quot;</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> (pe_min <span class="op">&lt;=</span> pe_start <span class="op">&lt;=</span> pe_max):</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">&quot;pe_start must lie inside [pe_min, pe_max]&quot;</span>)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="op">&lt;=</span> <span class="dv">0</span> <span class="kw">or</span> tol <span class="op">&lt;=</span> <span class="dv">0</span> <span class="kw">or</span> max_runs <span class="op">&lt;</span> <span class="dv">1</span>:</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">&quot;step, tol and max_runs must be positive&quot;</span>)</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    samples: List[Sample] <span class="op">=</span> []</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    stationary: Dict[<span class="bu">float</span>, Sample] <span class="op">=</span> {}</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    moving: Dict[<span class="bu">float</span>, Sample] <span class="op">=</span> {}</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> record(pe: <span class="bu">float</span>) <span class="op">-&gt;</span> Sample:</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        s <span class="op">=</span> classify(pe)</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        s.pe <span class="op">=</span> pe</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        samples.append(s)</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> s.status <span class="op">==</span> NOT_MOVED:</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>            stationary[pe] <span class="op">=</span> s</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elif</span> s.status <span class="op">==</span> MOVED:</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>            moving[pe] <span class="op">=</span> s</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> s</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> consistent() <span class="op">-&gt;</span> <span class="bu">bool</span>:</span>
-<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> stationary <span class="kw">or</span> <span class="kw">not</span> moving:</span>
-<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="va">True</span></span>
-<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="bu">max</span>(stationary) <span class="op">&lt;</span> <span class="bu">min</span>(moving)</span>
-<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> result(outcome: <span class="bu">str</span>, reason: <span class="bu">str</span>, tol_ok: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> ScanResult:</span>
-<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>        lo <span class="op">=</span> <span class="bu">max</span>(stationary) <span class="cf">if</span> stationary <span class="cf">else</span> <span class="va">None</span></span>
-<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>        hi <span class="op">=</span> <span class="bu">min</span>(moving) <span class="cf">if</span> moving <span class="cf">else</span> <span class="va">None</span></span>
-<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ScanResult(outcome<span class="op">=</span>outcome, pe_lo<span class="op">=</span>lo, pe_hi<span class="op">=</span>hi, reason<span class="op">=</span>reason,</span>
-<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>                          samples<span class="op">=</span>samples, tolerance_reached<span class="op">=</span>tol_ok)</span>
-<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> finalise_failure(s: Sample) <span class="op">-&gt;</span> ScanResult:</span>
-<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> result(<span class="st">&quot;failed&quot;</span>,</span>
-<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>                      <span class="ss">f&quot;run at Pe=</span><span class="sc">{</span>s<span class="sc">.</span>pe<span class="sc">:.6g}</span><span class="ss"> reported STATUS FAILED; the response is &quot;</span></span>
-<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&quot;not classifiable there, so no bracket is claimed&quot;</span>)</span>
-<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ---- Phase 1: establish a bracket ----------------------------------</span></span>
-<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> record(pe_start)</span>
-<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
-<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> finalise_failure(s)</span>
-<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>    pe <span class="op">=</span> pe_start</span>
-<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>    current_step <span class="op">=</span> step</span>
-<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>    hit_min <span class="op">=</span> hit_max <span class="op">=</span> <span class="va">False</span></span>
-<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> <span class="kw">not</span> (stationary <span class="kw">and</span> moving):</span>
-<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(samples) <span class="op">&gt;=</span> max_runs:</span>
-<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> result(<span class="st">&quot;undetermined&quot;</span>,</span>
-<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a>                          <span class="ss">f&quot;no bracket after </span><span class="sc">{</span><span class="bu">len</span>(samples)<span class="sc">}</span><span class="ss"> runs (max_runs reached); &quot;</span></span>
-<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>                          <span class="ss">f&quot;sampled range [</span><span class="sc">{</span><span class="bu">min</span>(x.pe <span class="cf">for</span> x <span class="kw">in</span> samples)<span class="sc">:.6g}</span><span class="ss">, &quot;</span></span>
-<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a>                          <span class="ss">f&quot;</span><span class="sc">{</span><span class="bu">max</span>(x.pe <span class="cf">for</span> x <span class="kw">in</span> samples)<span class="sc">:.6g}</span><span class="ss">]&quot;</span>)</span>
-<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>        direction <span class="op">=</span> <span class="op">-</span><span class="fl">1.0</span> <span class="cf">if</span> moving <span class="cf">else</span> <span class="fl">1.0</span>      <span class="co"># moving -&gt; search lower Pe</span></span>
-<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>        candidate <span class="op">=</span> pe <span class="op">+</span> direction<span class="op">*</span>current_step</span>
-<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> candidate <span class="op">&lt;=</span> pe_min:</span>
-<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> hit_min:</span>
-<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> result(<span class="st">&quot;undetermined&quot;</span>,</span>
-<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>                              <span class="ss">f&quot;every sampled Pe down to pe_min=</span><span class="sc">{</span>pe_min<span class="sc">:g}</span><span class="ss"> moved; the onset, &quot;</span></span>
-<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;if any, lies below the search floor&quot;</span>)</span>
-<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>            candidate, hit_min <span class="op">=</span> pe_min, <span class="va">True</span></span>
-<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> candidate <span class="op">&gt;=</span> pe_max:</span>
-<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> hit_max:</span>
-<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> result(<span class="st">&quot;undetermined&quot;</span>,</span>
-<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>                              <span class="ss">f&quot;every sampled Pe up to pe_max=</span><span class="sc">{</span>pe_max<span class="sc">:g}</span><span class="ss"> stayed stationary; &quot;</span></span>
-<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;the onset, if any, lies above the search ceiling or beyond tmax&quot;</span>)</span>
-<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a>            candidate, hit_max <span class="op">=</span> pe_max, <span class="va">True</span></span>
-<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a>        s <span class="op">=</span> record(candidate)</span>
-<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
-<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> finalise_failure(s)</span>
-<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1"></a>        pe <span class="op">=</span> candidate</span>
-<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1"></a>        current_step <span class="op">*=</span> growth</span>
-<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-71"><a href="#cb6-71" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ---- Phase 2: bisect the bracket -----------------------------------</span></span>
-<span id="cb6-72"><a href="#cb6-72" aria-hidden="true" tabindex="-1"></a>    tol_ok <span class="op">=</span> <span class="va">False</span></span>
-<span id="cb6-73"><a href="#cb6-73" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> <span class="va">True</span>:</span>
-<span id="cb6-74"><a href="#cb6-74" aria-hidden="true" tabindex="-1"></a>        lo, hi <span class="op">=</span> <span class="bu">max</span>(stationary), <span class="bu">min</span>(moving)</span>
-<span id="cb6-75"><a href="#cb6-75" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> hi <span class="op">-</span> lo <span class="op">&lt;=</span> tol:</span>
-<span id="cb6-76"><a href="#cb6-76" aria-hidden="true" tabindex="-1"></a>            tol_ok <span class="op">=</span> <span class="va">True</span></span>
-<span id="cb6-77"><a href="#cb6-77" aria-hidden="true" tabindex="-1"></a>            <span class="cf">break</span></span>
-<span id="cb6-78"><a href="#cb6-78" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">len</span>(samples) <span class="op">&gt;=</span> max_runs:</span>
-<span id="cb6-79"><a href="#cb6-79" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> result(<span class="st">&quot;bracketed&quot;</span>,</span>
-<span id="cb6-80"><a href="#cb6-80" aria-hidden="true" tabindex="-1"></a>                          <span class="ss">f&quot;max_runs=</span><span class="sc">{</span>max_runs<span class="sc">}</span><span class="ss"> reached with bracket width </span><span class="sc">{</span>hi <span class="op">-</span> lo<span class="sc">:.6g}</span><span class="ss"> &gt; tol=</span><span class="sc">{</span>tol<span class="sc">:g}</span><span class="ss">&quot;</span>)</span>
-<span id="cb6-81"><a href="#cb6-81" aria-hidden="true" tabindex="-1"></a>        mid <span class="op">=</span> <span class="fl">0.5</span><span class="op">*</span>(lo <span class="op">+</span> hi)</span>
-<span id="cb6-82"><a href="#cb6-82" aria-hidden="true" tabindex="-1"></a>        s <span class="op">=</span> record(mid)</span>
-<span id="cb6-83"><a href="#cb6-83" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
-<span id="cb6-84"><a href="#cb6-84" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> finalise_failure(s)</span>
-<span id="cb6-85"><a href="#cb6-85" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-86"><a href="#cb6-86" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ---- Phase 3: bounded monotonicity verification outside the bracket --</span></span>
-<span id="cb6-87"><a href="#cb6-87" aria-hidden="true" tabindex="-1"></a>    sampled <span class="op">=</span> {x.pe <span class="cf">for</span> x <span class="kw">in</span> samples}</span>
-<span id="cb6-88"><a href="#cb6-88" aria-hidden="true" tabindex="-1"></a>    verified <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb6-89"><a href="#cb6-89" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, verify <span class="op">+</span> <span class="dv">1</span>):</span>
-<span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> candidate <span class="kw">in</span> (<span class="bu">max</span>(stationary) <span class="op">-</span> k<span class="op">*</span>step, <span class="bu">min</span>(moving) <span class="op">+</span> k<span class="op">*</span>step):</span>
-<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1"></a>            candidate <span class="op">=</span> <span class="bu">min</span>(<span class="bu">max</span>(candidate, pe_min), pe_max)</span>
-<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> candidate <span class="kw">in</span> sampled <span class="kw">or</span> <span class="bu">len</span>(samples) <span class="op">&gt;=</span> max_runs:</span>
-<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1"></a>                <span class="cf">continue</span></span>
-<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1"></a>            sampled.add(candidate)</span>
-<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1"></a>            verified <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1"></a>            s <span class="op">=</span> record(candidate)</span>
-<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
-<span id="cb6-98"><a href="#cb6-98" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> finalise_failure(s)</span>
-<span id="cb6-99"><a href="#cb6-99" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="kw">not</span> consistent():</span>
-<span id="cb6-100"><a href="#cb6-100" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> result(<span class="st">&quot;nonmonotone&quot;</span>,</span>
-<span id="cb6-101"><a href="#cb6-101" aria-hidden="true" tabindex="-1"></a>                              <span class="ss">f&quot;verification sample at Pe=</span><span class="sc">{</span>candidate<span class="sc">:.6g}</span><span class="ss"> is inconsistent with the &quot;</span></span>
-<span id="cb6-102"><a href="#cb6-102" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;bracket: a stationary sample lies above a moving one, so the &quot;</span></span>
-<span id="cb6-103"><a href="#cb6-103" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;response is not monotone under this classification convention&quot;</span>)</span>
-<span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1"></a>    lo, hi <span class="op">=</span> <span class="bu">max</span>(stationary), <span class="bu">min</span>(moving)</span>
-<span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> result(<span class="st">&quot;bracketed&quot;</span>,</span>
-<span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1"></a>                  <span class="ss">f&quot;transition bracketed to width </span><span class="sc">{</span>hi <span class="op">-</span> lo<span class="sc">:.6g}</span><span class="ss"> &lt;= tol=</span><span class="sc">{</span>tol<span class="sc">:g}</span><span class="ss">; &quot;</span></span>
-<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>                  <span class="ss">f&quot;</span><span class="sc">{</span>verified<span class="sc">}</span><span class="ss"> verification samples consistent&quot;</span>,</span>
-<span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1"></a>                  tol_ok<span class="op">=</span>tol_ok)</span>
-<span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-111"><a href="#cb6-111" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_parser() <span class="op">-&gt;</span> argparse.ArgumentParser:</span>
-<span id="cb6-112"><a href="#cb6-112" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> argparse.ArgumentParser(description<span class="op">=</span>__doc__,</span>
-<span id="cb6-113"><a href="#cb6-113" aria-hidden="true" tabindex="-1"></a>                                formatter_class<span class="op">=</span>argparse.RawDescriptionHelpFormatter)</span>
-<span id="cb6-114"><a href="#cb6-114" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;pe_start&quot;</span>, nargs<span class="op">=</span><span class="st">&quot;?&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">1.0</span>,</span>
-<span id="cb6-115"><a href="#cb6-115" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;starting Pe (default 1.0)&quot;</span>)</span>
-<span id="cb6-116"><a href="#cb6-116" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;step&quot;</span>, nargs<span class="op">=</span><span class="st">&quot;?&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.5</span>,</span>
-<span id="cb6-117"><a href="#cb6-117" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;initial bracketing step (default 0.5); doubles each expansion&quot;</span>)</span>
-<span id="cb6-118"><a href="#cb6-118" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--tol&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.005</span>,</span>
-<span id="cb6-119"><a href="#cb6-119" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;stop when the bracket width is &lt;= tol (default 0.005)&quot;</span>)</span>
-<span id="cb6-120"><a href="#cb6-120" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--pe-min&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.001</span>)</span>
-<span id="cb6-121"><a href="#cb6-121" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--pe-max&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">100.0</span>)</span>
-<span id="cb6-122"><a href="#cb6-122" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--max-runs&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">60</span>,</span>
-<span id="cb6-123"><a href="#cb6-123" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;hard cap on the number of simulations (default 60)&quot;</span>)</span>
-<span id="cb6-124"><a href="#cb6-124" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--verify&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">1</span>,</span>
-<span id="cb6-125"><a href="#cb6-125" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;extra samples per side outside the converged bracket used to check &quot;</span></span>
-<span id="cb6-126"><a href="#cb6-126" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;monotonicity (default 1)&quot;</span>)</span>
-<span id="cb6-127"><a href="#cb6-127" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--base&quot;</span>, default<span class="op">=</span><span class="st">&quot;default.params&quot;</span>,</span>
-<span id="cb6-128"><a href="#cb6-128" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;base parameter file copied into every case (default default.params)&quot;</span>)</span>
-<span id="cb6-129"><a href="#cb6-129" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--case-start&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">2000</span>,</span>
-<span id="cb6-130"><a href="#cb6-130" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;CaseNo of the first scan case; increments by one per run (default 2000)&quot;</span>)</span>
-<span id="cb6-131"><a href="#cb6-131" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--tmax&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">50.0</span>,</span>
-<span id="cb6-132"><a href="#cb6-132" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;observation horizon written into every case (default 50)&quot;</span>)</span>
-<span id="cb6-133"><a href="#cb6-133" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--tsnap&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">1.0</span>,</span>
-<span id="cb6-134"><a href="#cb6-134" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;snapshot interval written into every case (default 1)&quot;</span>)</span>
-<span id="cb6-135"><a href="#cb6-135" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--max-level&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">9</span>,</span>
-<span id="cb6-136"><a href="#cb6-136" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;MAXlevel written into every case (default 9)&quot;</span>)</span>
-<span id="cb6-137"><a href="#cb6-137" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--threshold&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">1.0</span>,</span>
-<span id="cb6-138"><a href="#cb6-138" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;centroid displacement, in drop radii, that counts as MOVED (default 1)&quot;</span>)</span>
-<span id="cb6-139"><a href="#cb6-139" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--exec&quot;</span>, default<span class="op">=</span><span class="st">&quot;dropMove.c&quot;</span>,</span>
-<span id="cb6-140"><a href="#cb6-140" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;simulation source in simulationCases/ (default dropMove.c)&quot;</span>)</span>
-<span id="cb6-141"><a href="#cb6-141" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--threads&quot;</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">1</span>,</span>
-<span id="cb6-142"><a href="#cb6-142" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;OpenMP threads per case passed to runSimulation.sh (default 1)&quot;</span>)</span>
-<span id="cb6-143"><a href="#cb6-143" aria-hidden="true" tabindex="-1"></a>    p.add_argument(<span class="st">&quot;--tag&quot;</span>, default<span class="op">=</span><span class="st">&quot;pescan&quot;</span>,</span>
-<span id="cb6-144"><a href="#cb6-144" aria-hidden="true" tabindex="-1"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">&quot;name of the scan; results go to simulationCases/pescan-&lt;tag&gt;/ (default pescan)&quot;</span>)</span>
-<span id="cb6-145"><a href="#cb6-145" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> p</span>
-<span id="cb6-146"><a href="#cb6-146" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-147"><a href="#cb6-147" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-148"><a href="#cb6-148" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> main(argv: Optional[List[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span>:</span>
-<span id="cb6-149"><a href="#cb6-149" aria-hidden="true" tabindex="-1"></a>    args <span class="op">=</span> build_parser().parse_args(argv)</span>
-<span id="cb6-150"><a href="#cb6-150" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> args.case_start <span class="op">&lt;</span> <span class="dv">1000</span>:</span>
-<span id="cb6-151"><a href="#cb6-151" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;--case-start must be &gt;= 1000 (runner convention)&quot;</span>, <span class="bu">file</span><span class="op">=</span>sys.stderr)</span>
-<span id="cb6-152"><a href="#cb6-152" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">2</span></span>
-<span id="cb6-153"><a href="#cb6-153" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> args.threads <span class="op">&lt;</span> <span class="dv">1</span>:</span>
-<span id="cb6-154"><a href="#cb6-154" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;--threads must be a positive integer&quot;</span>, <span class="bu">file</span><span class="op">=</span>sys.stderr)</span>
-<span id="cb6-155"><a href="#cb6-155" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">2</span></span>
-<span id="cb6-156"><a href="#cb6-156" aria-hidden="true" tabindex="-1"></a>    base <span class="op">=</span> Path(args.base)</span>
-<span id="cb6-157"><a href="#cb6-157" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> base.is_absolute():</span>
-<span id="cb6-158"><a href="#cb6-158" aria-hidden="true" tabindex="-1"></a>        base <span class="op">=</span> REPO_ROOT <span class="op">/</span> base</span>
-<span id="cb6-159"><a href="#cb6-159" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> base.is_file():</span>
-<span id="cb6-160"><a href="#cb6-160" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;base parameter file not found: </span><span class="sc">{</span>base<span class="sc">}</span><span class="ss">&quot;</span>, <span class="bu">file</span><span class="op">=</span>sys.stderr)</span>
-<span id="cb6-161"><a href="#cb6-161" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">2</span></span>
-<span id="cb6-162"><a href="#cb6-162" aria-hidden="true" tabindex="-1"></a>    scan_dir <span class="op">=</span> REPO_ROOT <span class="op">/</span> <span class="st">&quot;simulationCases&quot;</span> <span class="op">/</span> <span class="ss">f&quot;pescan-</span><span class="sc">{</span>args<span class="sc">.</span>tag<span class="sc">}</span><span class="ss">&quot;</span></span>
-<span id="cb6-163"><a href="#cb6-163" aria-hidden="true" tabindex="-1"></a>    scan_dir.mkdir(parents<span class="op">=</span><span class="va">True</span>, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb6-164"><a href="#cb6-164" aria-hidden="true" tabindex="-1"></a>    results_path <span class="op">=</span> scan_dir <span class="op">/</span> <span class="st">&quot;results.json&quot;</span></span>
-<span id="cb6-165"><a href="#cb6-165" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-166"><a href="#cb6-166" aria-hidden="true" tabindex="-1"></a>    classify <span class="op">=</span> make_runner_classifier(base, args.case_start, args.tmax, args.tsnap,</span>
-<span id="cb6-167"><a href="#cb6-167" aria-hidden="true" tabindex="-1"></a>                                      args.max_level, args.threshold, args.<span class="bu">exec</span>,</span>
-<span id="cb6-168"><a href="#cb6-168" aria-hidden="true" tabindex="-1"></a>                                      args.threads, scan_dir)</span>
-<span id="cb6-169"><a href="#cb6-169" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> find_transition(classify, args.pe_start, args.step, args.tol,</span>
-<span id="cb6-170"><a href="#cb6-170" aria-hidden="true" tabindex="-1"></a>                             args.pe_min, args.pe_max, args.max_runs,</span>
-<span id="cb6-171"><a href="#cb6-171" aria-hidden="true" tabindex="-1"></a>                             verify<span class="op">=</span>args.verify)</span>
-<span id="cb6-172"><a href="#cb6-172" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-173"><a href="#cb6-173" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
-<span id="cb6-174"><a href="#cb6-174" aria-hidden="true" tabindex="-1"></a>        base_label <span class="op">=</span> <span class="bu">str</span>(base.relative_to(REPO_ROOT))</span>
-<span id="cb6-175"><a href="#cb6-175" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
-<span id="cb6-176"><a href="#cb6-176" aria-hidden="true" tabindex="-1"></a>        base_label <span class="op">=</span> <span class="bu">str</span>(base)</span>
-<span id="cb6-177"><a href="#cb6-177" aria-hidden="true" tabindex="-1"></a>    payload <span class="op">=</span> result.to_dict()</span>
-<span id="cb6-178"><a href="#cb6-178" aria-hidden="true" tabindex="-1"></a>    payload[<span class="st">&quot;convention&quot;</span>] <span class="op">=</span> {</span>
-<span id="cb6-179"><a href="#cb6-179" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;tmax&quot;</span>: args.tmax, <span class="st">&quot;threshold&quot;</span>: args.threshold, <span class="st">&quot;MAXlevel&quot;</span>: args.max_level,</span>
-<span id="cb6-180"><a href="#cb6-180" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;tsnap&quot;</span>: args.tsnap, <span class="st">&quot;pe_min&quot;</span>: args.pe_min, <span class="st">&quot;pe_max&quot;</span>: args.pe_max,</span>
-<span id="cb6-181"><a href="#cb6-181" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;tol&quot;</span>: args.tol, <span class="st">&quot;exec&quot;</span>: args.<span class="bu">exec</span>, <span class="st">&quot;base_params&quot;</span>: base_label,</span>
-<span id="cb6-182"><a href="#cb6-182" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;case_start&quot;</span>: args.case_start,</span>
-<span id="cb6-183"><a href="#cb6-183" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb6-184"><a href="#cb6-184" aria-hidden="true" tabindex="-1"></a>    results_path.write_text(json.dumps(payload, indent<span class="op">=</span><span class="dv">2</span>))</span>
-<span id="cb6-185"><a href="#cb6-185" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-186"><a href="#cb6-186" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>()</span>
-<span id="cb6-187"><a href="#cb6-187" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;Outcome: </span><span class="sc">{</span>result<span class="sc">.</span>outcome<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb6-188"><a href="#cb6-188" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;Reason:  </span><span class="sc">{</span>result<span class="sc">.</span>reason<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb6-189"><a href="#cb6-189" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> result.pe_lo <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
-<span id="cb6-190"><a href="#cb6-190" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;Largest stationary Pe: </span><span class="sc">{</span>result<span class="sc">.</span>pe_lo<span class="sc">:.6g}</span><span class="ss">&quot;</span>)</span>
-<span id="cb6-191"><a href="#cb6-191" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> result.pe_hi <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
-<span id="cb6-192"><a href="#cb6-192" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;Smallest moving Pe:    </span><span class="sc">{</span>result<span class="sc">.</span>pe_hi<span class="sc">:.6g}</span><span class="ss">&quot;</span>)</span>
-<span id="cb6-193"><a href="#cb6-193" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> result.outcome <span class="op">==</span> <span class="st">&quot;bracketed&quot;</span>:</span>
-<span id="cb6-194"><a href="#cb6-194" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;Finite-time transition interval (tmax=</span><span class="sc">{</span>args<span class="sc">.</span>tmax<span class="sc">:g}</span><span class="ss">, threshold=</span><span class="sc">{</span>args<span class="sc">.</span>threshold<span class="sc">:g}</span><span class="ss">, &quot;</span></span>
-<span id="cb6-195"><a href="#cb6-195" aria-hidden="true" tabindex="-1"></a>              <span class="ss">f&quot;MAXlevel=</span><span class="sc">{</span>args<span class="sc">.</span>max_level<span class="sc">}</span><span class="ss">): [</span><span class="sc">{</span>result<span class="sc">.</span>pe_lo<span class="sc">:.6g}</span><span class="ss">, </span><span class="sc">{</span>result<span class="sc">.</span>pe_hi<span class="sc">:.6g}</span><span class="ss">], &quot;</span></span>
-<span id="cb6-196"><a href="#cb6-196" aria-hidden="true" tabindex="-1"></a>              <span class="ss">f&quot;width </span><span class="sc">{</span>result<span class="sc">.</span>width<span class="sc">:.6g}</span><span class="ss">&quot;</span>)</span>
-<span id="cb6-197"><a href="#cb6-197" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;Runs: </span><span class="sc">{</span><span class="bu">len</span>(result.samples)<span class="sc">}</span><span class="ss">; results written to </span><span class="sc">{</span>results_path<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb6-198"><a href="#cb6-198" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span> <span class="cf">if</span> result.outcome <span class="op">==</span> <span class="st">&quot;bracketed&quot;</span> <span class="kw">and</span> result.tolerance_reached <span class="cf">else</span> <span class="dv">1</span></span>
-<span id="cb6-199"><a href="#cb6-199" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-200"><a href="#cb6-200" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-201"><a href="#cb6-201" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
-<span id="cb6-202"><a href="#cb6-202" aria-hidden="true" tabindex="-1"></a>    sys.exit(main())</span></code></pre></div></div>
+                <div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="co">#!/usr/bin/env python3</span></span></code></pre></div></div>
+<p>Bracketed search for the finite-time onset of self-propulsion in
+Pe.</p>
+<p>Each sample is one case run through <code>runSimulation.sh</code>
+with a generated parameter file (the base file plus <code>CaseNo</code>,
+<code>Pe</code>, <code>tmax</code>, <code>MAXlevel</code>,
+<code>tsnap</code> and <code>threshold</code>), so every scan case lives
+in <code>simulationCases/c&lt;CaseNo&gt;/</code> exactly like a hand-run
+case. The driver classifies a run as <code>MOVED</code> (the drop
+centroid moved by more than <code>threshold</code> before
+<code>tmax</code>), <code>NOT_MOVED</code> (it did not within the
+observation window) or <code>FAILED</code> (the run stopped on a
+numerical failure).</p>
+<p>The search first establishes a bracket, one <code>NOT_MOVED</code>
+and one <code>MOVED</code> endpoint, then bisects it, then takes
+verification samples outside the bracket. It reports the transition as
+an interval <code>[pe_lo, pe_hi]</code> with <code>pe_lo</code>
+stationary and <code>pe_hi</code> moving, never as a rounded point
+value. If no bracket exists inside <code>[pe_min, pe_max]</code> the
+result is explicitly <code>undetermined</code>.</p>
+<p>Every run is recorded (Pe, CaseNo, status, final time, final
+displacement and the driver’s SUMMARY line) in a JSON results file so
+that the classification convention, resolution and observation horizon
+travel with the number.</p>
+<p>The classification is a finite-time, finite-displacement convention:
+near onset slow growth can be censored by <code>tmax</code>. Refine
+<code>tmax</code>, <code>threshold</code> and <code>MAXlevel</code> near
+the transition and inspect each case’s <code>log.dat</code> for the
+displacement history before quoting a value.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> __future__ <span class="im">import</span> annotations</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> argparse</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> dataclasses</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> json</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> math</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> re</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> subprocess</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">import</span> sys</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="im">from</span> typing <span class="im">import</span> Callable, Dict, List, Optional</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>MOVED <span class="op">=</span> <span class="st">"MOVED"</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>NOT_MOVED <span class="op">=</span> <span class="st">"NOT_MOVED"</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>FAILED <span class="op">=</span> <span class="st">"FAILED"</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>STATUSES <span class="op">=</span> (MOVED, NOT_MOVED, FAILED)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>REPO_ROOT <span class="op">=</span> Path(<span class="va">__file__</span>).resolve().parent</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="at">@dataclasses.dataclass</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">class</span> Sample:</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    pe: <span class="bu">float</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    status: <span class="bu">str</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    summary: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    case_no: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="at">@dataclasses.dataclass</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">class</span> ScanResult:</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    outcome: <span class="bu">str</span>                   <span class="co"># "bracketed" | "undetermined" | "failed" | "nonmonotone"</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    pe_lo: Optional[<span class="bu">float</span>]         <span class="co"># largest Pe classified NOT_MOVED below the bracket</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    pe_hi: Optional[<span class="bu">float</span>]         <span class="co"># smallest Pe classified MOVED above the bracket</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    reason: <span class="bu">str</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    samples: List[Sample]</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    tolerance_reached: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="at">@property</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> width(<span class="va">self</span>) <span class="op">-&gt;</span> Optional[<span class="bu">float</span>]:</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> <span class="va">self</span>.pe_lo <span class="kw">is</span> <span class="va">None</span> <span class="kw">or</span> <span class="va">self</span>.pe_hi <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="va">self</span>.pe_hi <span class="op">-</span> <span class="va">self</span>.pe_lo</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> to_dict(<span class="va">self</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> {</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"outcome"</span>: <span class="va">self</span>.outcome,</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"pe_lo"</span>: <span class="va">self</span>.pe_lo,</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"pe_hi"</span>: <span class="va">self</span>.pe_hi,</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"width"</span>: <span class="va">self</span>.width,</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"tolerance_reached"</span>: <span class="va">self</span>.tolerance_reached,</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"reason"</span>: <span class="va">self</span>.reason,</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"samples"</span>: [dataclasses.asdict(s) <span class="cf">for</span> s <span class="kw">in</span> <span class="va">self</span>.samples],</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        }</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>Classifier <span class="op">=</span> Callable[[<span class="bu">float</span>], Sample]</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> parse_driver_output(out: <span class="bu">str</span>) <span class="op">-&gt;</span> Sample:</span></code></pre></div></div>
+<p>Extract the single STATUS line and the SUMMARY key=value line.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    status <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    summary <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> raw <span class="kw">in</span> out.splitlines():</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        line <span class="op">=</span> raw.strip()</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> line.startswith(<span class="st">"STATUS "</span>):</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            value <span class="op">=</span> line[<span class="bu">len</span>(<span class="st">"STATUS "</span>):].strip()</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> value <span class="kw">not</span> <span class="kw">in</span> STATUSES:</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="ss">f"Unknown STATUS value '</span><span class="sc">{</span>value<span class="sc">}</span><span class="ss">'"</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> status <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="st">"Driver printed more than one STATUS line"</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            status <span class="op">=</span> value</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">elif</span> line.startswith(<span class="st">"SUMMARY "</span>):</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            summary <span class="op">=</span> {}</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">for</span> token <span class="kw">in</span> line[<span class="bu">len</span>(<span class="st">"SUMMARY "</span>):].split():</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">if</span> <span class="st">"="</span> <span class="kw">in</span> token:</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                    key, value <span class="op">=</span> token.split(<span class="st">"="</span>, <span class="dv">1</span>)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                    summary[key] <span class="op">=</span> value</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> status <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        tail <span class="op">=</span> <span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(out.splitlines()[<span class="op">-</span><span class="dv">20</span>:])</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="ss">f"Did not find STATUS line in output.</span><span class="ch">\n</span><span class="ss">--- tail ---</span><span class="ch">\n</span><span class="sc">{</span>tail<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    pe <span class="op">=</span> math.nan</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> summary <span class="kw">and</span> <span class="st">"Pe"</span> <span class="kw">in</span> summary:</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">try</span>:</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            pe <span class="op">=</span> <span class="bu">float</span>(summary[<span class="st">"Pe"</span>])</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">except</span> <span class="pp">ValueError</span> <span class="im">as</span> exc:</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">raise</span> <span class="pp">RuntimeError</span>(<span class="ss">f"Unparsable SUMMARY Pe value '</span><span class="sc">{</span>summary[<span class="st">'Pe'</span>]<span class="sc">}</span><span class="ss">'"</span>) <span class="im">from</span> exc</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> Sample(pe<span class="op">=</span>pe, status<span class="op">=</span>status, summary<span class="op">=</span>summary)</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> write_case_params(base: Path, target: Path, overrides: Dict[<span class="bu">str</span>, <span class="bu">object</span>]) <span class="op">-&gt;</span> <span class="va">None</span>:</span></code></pre></div></div>
+<p>Copy <code>base</code> to <code>target</code> with
+<code>key=value</code> overrides applied.</p>
+<p>Existing keys are replaced in place; missing keys are appended.
+Comments and unrelated lines are preserved.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    lines <span class="op">=</span> base.read_text().splitlines()</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    remaining <span class="op">=</span> <span class="bu">dict</span>(overrides)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    out: List[<span class="bu">str</span>] <span class="op">=</span> []</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> line <span class="kw">in</span> lines:</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        m <span class="op">=</span> re.match(<span class="vs">r"</span><span class="dv">^\s</span><span class="op">*</span><span class="kw">(</span><span class="pp">[A-Za-z0-9_]</span><span class="op">+</span><span class="kw">)</span><span class="dv">\s</span><span class="op">*</span><span class="vs">="</span>, line)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> m <span class="kw">and</span> m.group(<span class="dv">1</span>) <span class="kw">in</span> remaining:</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            key <span class="op">=</span> m.group(<span class="dv">1</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            out.append(<span class="ss">f"</span><span class="sc">{</span>key<span class="sc">}</span><span class="ss">=</span><span class="sc">{</span>remaining<span class="sc">.</span>pop(key)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">else</span>:</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            out.append(line)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> key, value <span class="kw">in</span> remaining.items():</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        out.append(<span class="ss">f"</span><span class="sc">{</span>key<span class="sc">}</span><span class="ss">=</span><span class="sc">{</span>value<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    target.write_text(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(out) <span class="op">+</span> <span class="st">"</span><span class="ch">\n</span><span class="st">"</span>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> make_runner_classifier(base_params: Path, case_start: <span class="bu">int</span>, tmax: <span class="bu">float</span>, tsnap: <span class="bu">float</span>,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                           max_level: <span class="bu">int</span>, threshold: <span class="bu">float</span>, exec_name: <span class="bu">str</span>,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                           threads: <span class="bu">int</span>, scan_dir: Path, verbose: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Classifier:</span></code></pre></div></div>
+<p>Classifier that runs one case per Pe through
+<code>runSimulation.sh</code>.</p>
+<p>Case numbers start at <code>case_start</code> and increase by one per
+sample; the generated parameter files are kept in <code>scan_dir</code>
+next to the results.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    state <span class="op">=</span> {<span class="st">"case_no"</span>: case_start}</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    runner <span class="op">=</span> REPO_ROOT <span class="op">/</span> <span class="st">"runSimulation.sh"</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> classify(pe: <span class="bu">float</span>) <span class="op">-&gt;</span> Sample:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        case_no <span class="op">=</span> state[<span class="st">"case_no"</span>]</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        state[<span class="st">"case_no"</span>] <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        params <span class="op">=</span> scan_dir <span class="op">/</span> <span class="ss">f"case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.params"</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        write_case_params(base_params, params, {</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"CaseNo"</span>: case_no, <span class="st">"Pe"</span>: <span class="ss">f"</span><span class="sc">{</span>pe<span class="sc">:.10g}</span><span class="ss">"</span>, <span class="st">"tmax"</span>: <span class="ss">f"</span><span class="sc">{</span>tmax<span class="sc">:.10g}</span><span class="ss">"</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"tsnap"</span>: <span class="ss">f"</span><span class="sc">{</span>tsnap<span class="sc">:.10g}</span><span class="ss">"</span>, <span class="st">"MAXlevel"</span>: max_level,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"threshold"</span>: <span class="ss">f"</span><span class="sc">{</span>threshold<span class="sc">:.10g}</span><span class="ss">"</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        })</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        cmd <span class="op">=</span> [<span class="st">"bash"</span>, <span class="bu">str</span>(runner), <span class="bu">str</span>(params), <span class="st">"--exec"</span>, exec_name,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>               <span class="st">"--threads"</span>, <span class="bu">str</span>(threads)]</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        proc <span class="op">=</span> subprocess.run(cmd, stdout<span class="op">=</span>subprocess.PIPE, stderr<span class="op">=</span>subprocess.PIPE,</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              universal_newlines<span class="op">=</span><span class="va">True</span>, cwd<span class="op">=</span>REPO_ROOT)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        (scan_dir <span class="op">/</span> <span class="ss">f"case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.stdout.txt"</span>).write_text(proc.stdout)</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        (scan_dir <span class="op">/</span> <span class="ss">f"case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.stderr.txt"</span>).write_text(proc.stderr)</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">try</span>:</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            sample <span class="op">=</span> parse_driver_output(proc.stdout)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">except</span> <span class="pp">RuntimeError</span> <span class="im">as</span> exc:</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="co"># A crashed or unparsable run is not classifiable. Record it as FAILED so</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="co"># the search stops with every earlier sample intact in the results file.</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="bu">print</span>(<span class="ss">f"Pe=</span><span class="sc">{</span>pe<span class="sc">:.6g}</span><span class="ss"> (case </span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">) -&gt; unparsable driver output "</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                  <span class="ss">f"(exit </span><span class="sc">{</span>proc<span class="sc">.</span>returncode<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">); recorded as </span><span class="sc">{</span>FAILED<span class="sc">}</span><span class="ss">, see "</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                  <span class="ss">f"</span><span class="sc">{</span>scan_dir <span class="op">/</span> <span class="ss">f'case_</span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">.stderr.txt'</span><span class="sc">}</span><span class="ss">"</span>, flush<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> Sample(pe<span class="op">=</span>pe, status<span class="op">=</span>FAILED, case_no<span class="op">=</span>case_no,</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                          summary<span class="op">=</span>{<span class="st">"error"</span>: <span class="ss">f"exit=</span><span class="sc">{</span>proc<span class="sc">.</span>returncode<span class="sc">}</span><span class="ss">"</span>})</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        sample.pe <span class="op">=</span> pe</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        sample.case_no <span class="op">=</span> case_no</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> verbose:</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            t_end <span class="op">=</span> sample.summary.get(<span class="st">"t_end"</span>, <span class="st">"?"</span>) <span class="cf">if</span> sample.summary <span class="cf">else</span> <span class="st">"?"</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            d_end <span class="op">=</span> sample.summary.get(<span class="st">"dist_end"</span>, <span class="st">"?"</span>) <span class="cf">if</span> sample.summary <span class="cf">else</span> <span class="st">"?"</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="bu">print</span>(<span class="ss">f"Pe=</span><span class="sc">{</span>pe<span class="sc">:.6g}</span><span class="ss"> (case </span><span class="sc">{</span>case_no<span class="sc">}</span><span class="ss">) -&gt; </span><span class="sc">{</span>sample<span class="sc">.</span>status<span class="sc">}</span><span class="ss"> "</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                  <span class="ss">f"(t_end=</span><span class="sc">{</span>t_end<span class="sc">}</span><span class="ss">, dist_end=</span><span class="sc">{</span>d_end<span class="sc">}</span><span class="ss">)"</span>, flush<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> sample</span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> classify</span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> find_transition(classify: Classifier, pe_start: <span class="bu">float</span>, step: <span class="bu">float</span>, tol: <span class="bu">float</span>,</span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                    pe_min: <span class="bu">float</span>, pe_max: <span class="bu">float</span>, max_runs: <span class="bu">int</span>,</span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                    growth: <span class="bu">float</span> <span class="op">=</span> <span class="fl">2.0</span>, verify: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1</span>) <span class="op">-&gt;</span> ScanResult:</span></code></pre></div></div>
+<p>Bracket first, then bisect, then verify.</p>
+<p><code>classify</code> maps Pe to a Sample. Bisection presumes a
+monotone response (stationary below onset, moving above) and cannot by
+itself detect a violation, because every sample inside a bracket is
+consistent with it. After the bracket has converged, <code>verify</code>
+additional samples are taken on each side, at distances
+<code>step, 2*step, ...</code> outside the bracket, and checked against
+every earlier sample. A stationary sample above a moving one ends the
+search with outcome <code>nonmonotone</code> and the full sample table.
+This is a bounded check, not a proof of monotonicity.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="kw">not</span> (pe_min <span class="op">&lt;</span> pe_max):</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"pe_min must be smaller than pe_max"</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="kw">not</span> (pe_min <span class="op">&lt;=</span> pe_start <span class="op">&lt;=</span> pe_max):</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"pe_start must lie inside [pe_min, pe_max]"</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> step <span class="op">&lt;=</span> <span class="dv">0</span> <span class="kw">or</span> tol <span class="op">&lt;=</span> <span class="dv">0</span> <span class="kw">or</span> max_runs <span class="op">&lt;</span> <span class="dv">1</span>:</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"step, tol and max_runs must be positive"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    samples: List[Sample] <span class="op">=</span> []</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    stationary: Dict[<span class="bu">float</span>, Sample] <span class="op">=</span> {}</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    moving: Dict[<span class="bu">float</span>, Sample] <span class="op">=</span> {}</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> record(pe: <span class="bu">float</span>) <span class="op">-&gt;</span> Sample:</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        s <span class="op">=</span> classify(pe)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        s.pe <span class="op">=</span> pe</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        samples.append(s)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> s.status <span class="op">==</span> NOT_MOVED:</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            stationary[pe] <span class="op">=</span> s</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">elif</span> s.status <span class="op">==</span> MOVED:</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            moving[pe] <span class="op">=</span> s</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> s</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> consistent() <span class="op">-&gt;</span> <span class="bu">bool</span>:</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> <span class="kw">not</span> stationary <span class="kw">or</span> <span class="kw">not</span> moving:</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> <span class="va">True</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="bu">max</span>(stationary) <span class="op">&lt;</span> <span class="bu">min</span>(moving)</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> result(outcome: <span class="bu">str</span>, reason: <span class="bu">str</span>, tol_ok: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> ScanResult:</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        lo <span class="op">=</span> <span class="bu">max</span>(stationary) <span class="cf">if</span> stationary <span class="cf">else</span> <span class="va">None</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        hi <span class="op">=</span> <span class="bu">min</span>(moving) <span class="cf">if</span> moving <span class="cf">else</span> <span class="va">None</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> ScanResult(outcome<span class="op">=</span>outcome, pe_lo<span class="op">=</span>lo, pe_hi<span class="op">=</span>hi, reason<span class="op">=</span>reason,</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                          samples<span class="op">=</span>samples, tolerance_reached<span class="op">=</span>tol_ok)</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="kw">def</span> finalise_failure(s: Sample) <span class="op">-&gt;</span> ScanResult:</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> result(<span class="st">"failed"</span>,</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                      <span class="ss">f"run at Pe=</span><span class="sc">{</span>s<span class="sc">.</span>pe<span class="sc">:.6g}</span><span class="ss"> reported STATUS FAILED; the response is "</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                      <span class="st">"not classifiable there, so no bracket is claimed"</span>)</span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># ---- Phase 1: establish a bracket ----------------------------------</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    s <span class="op">=</span> record(pe_start)</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> finalise_failure(s)</span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    pe <span class="op">=</span> pe_start</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    current_step <span class="op">=</span> step</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    hit_min <span class="op">=</span> hit_max <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">while</span> <span class="kw">not</span> (stationary <span class="kw">and</span> moving):</span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> <span class="bu">len</span>(samples) <span class="op">&gt;=</span> max_runs:</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> result(<span class="st">"undetermined"</span>,</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                          <span class="ss">f"no bracket after </span><span class="sc">{</span><span class="bu">len</span>(samples)<span class="sc">}</span><span class="ss"> runs (max_runs reached); "</span></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                          <span class="ss">f"sampled range [</span><span class="sc">{</span><span class="bu">min</span>(x.pe <span class="cf">for</span> x <span class="kw">in</span> samples)<span class="sc">:.6g}</span><span class="ss">, "</span></span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                          <span class="ss">f"</span><span class="sc">{</span><span class="bu">max</span>(x.pe <span class="cf">for</span> x <span class="kw">in</span> samples)<span class="sc">:.6g}</span><span class="ss">]"</span>)</span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        direction <span class="op">=</span> <span class="op">-</span><span class="fl">1.0</span> <span class="cf">if</span> moving <span class="cf">else</span> <span class="fl">1.0</span>      <span class="co"># moving -&gt; search lower Pe</span></span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        candidate <span class="op">=</span> pe <span class="op">+</span> direction<span class="op">*</span>current_step</span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> candidate <span class="op">&lt;=</span> pe_min:</span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> hit_min:</span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">return</span> result(<span class="st">"undetermined"</span>,</span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              <span class="ss">f"every sampled Pe down to pe_min=</span><span class="sc">{</span>pe_min<span class="sc">:g}</span><span class="ss"> moved; the onset, "</span></span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              <span class="st">"if any, lies below the search floor"</span>)</span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            candidate, hit_min <span class="op">=</span> pe_min, <span class="va">True</span></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> candidate <span class="op">&gt;=</span> pe_max:</span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> hit_max:</span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">return</span> result(<span class="st">"undetermined"</span>,</span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              <span class="ss">f"every sampled Pe up to pe_max=</span><span class="sc">{</span>pe_max<span class="sc">:g}</span><span class="ss"> stayed stationary; "</span></span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              <span class="st">"the onset, if any, lies above the search ceiling or beyond tmax"</span>)</span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            candidate, hit_max <span class="op">=</span> pe_max, <span class="va">True</span></span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        s <span class="op">=</span> record(candidate)</span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> finalise_failure(s)</span>
+<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        pe <span class="op">=</span> candidate</span>
+<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        current_step <span class="op">*=</span> growth</span>
+<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-71"><a href="#cb6-71" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># ---- Phase 2: bisect the bracket -----------------------------------</span></span>
+<span id="cb6-72"><a href="#cb6-72" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    tol_ok <span class="op">=</span> <span class="va">False</span></span>
+<span id="cb6-73"><a href="#cb6-73" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">while</span> <span class="va">True</span>:</span>
+<span id="cb6-74"><a href="#cb6-74" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        lo, hi <span class="op">=</span> <span class="bu">max</span>(stationary), <span class="bu">min</span>(moving)</span>
+<span id="cb6-75"><a href="#cb6-75" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> hi <span class="op">-</span> lo <span class="op">&lt;=</span> tol:</span>
+<span id="cb6-76"><a href="#cb6-76" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            tol_ok <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb6-77"><a href="#cb6-77" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">break</span></span>
+<span id="cb6-78"><a href="#cb6-78" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> <span class="bu">len</span>(samples) <span class="op">&gt;=</span> max_runs:</span>
+<span id="cb6-79"><a href="#cb6-79" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> result(<span class="st">"bracketed"</span>,</span>
+<span id="cb6-80"><a href="#cb6-80" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                          <span class="ss">f"max_runs=</span><span class="sc">{</span>max_runs<span class="sc">}</span><span class="ss"> reached with bracket width </span><span class="sc">{</span>hi <span class="op">-</span> lo<span class="sc">:.6g}</span><span class="ss"> &gt; tol=</span><span class="sc">{</span>tol<span class="sc">:g}</span><span class="ss">"</span>)</span>
+<span id="cb6-81"><a href="#cb6-81" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        mid <span class="op">=</span> <span class="fl">0.5</span><span class="op">*</span>(lo <span class="op">+</span> hi)</span>
+<span id="cb6-82"><a href="#cb6-82" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        s <span class="op">=</span> record(mid)</span>
+<span id="cb6-83"><a href="#cb6-83" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
+<span id="cb6-84"><a href="#cb6-84" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">return</span> finalise_failure(s)</span>
+<span id="cb6-85"><a href="#cb6-85" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-86"><a href="#cb6-86" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co"># ---- Phase 3: bounded monotonicity verification outside the bracket --</span></span>
+<span id="cb6-87"><a href="#cb6-87" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    sampled <span class="op">=</span> {x.pe <span class="cf">for</span> x <span class="kw">in</span> samples}</span>
+<span id="cb6-88"><a href="#cb6-88" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    verified <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb6-89"><a href="#cb6-89" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, verify <span class="op">+</span> <span class="dv">1</span>):</span>
+<span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">for</span> candidate <span class="kw">in</span> (<span class="bu">max</span>(stationary) <span class="op">-</span> k<span class="op">*</span>step, <span class="bu">min</span>(moving) <span class="op">+</span> k<span class="op">*</span>step):</span>
+<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            candidate <span class="op">=</span> <span class="bu">min</span>(<span class="bu">max</span>(candidate, pe_min), pe_max)</span>
+<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> candidate <span class="kw">in</span> sampled <span class="kw">or</span> <span class="bu">len</span>(samples) <span class="op">&gt;=</span> max_runs:</span>
+<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">continue</span></span>
+<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            sampled.add(candidate)</span>
+<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            verified <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            s <span class="op">=</span> record(candidate)</span>
+<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> s.status <span class="op">==</span> FAILED:</span>
+<span id="cb6-98"><a href="#cb6-98" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">return</span> finalise_failure(s)</span>
+<span id="cb6-99"><a href="#cb6-99" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="cf">if</span> <span class="kw">not</span> consistent():</span>
+<span id="cb6-100"><a href="#cb6-100" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                <span class="cf">return</span> result(<span class="st">"nonmonotone"</span>,</span>
+<span id="cb6-101"><a href="#cb6-101" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              <span class="ss">f"verification sample at Pe=</span><span class="sc">{</span>candidate<span class="sc">:.6g}</span><span class="ss"> is inconsistent with the "</span></span>
+<span id="cb6-102"><a href="#cb6-102" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              <span class="st">"bracket: a stationary sample lies above a moving one, so the "</span></span>
+<span id="cb6-103"><a href="#cb6-103" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                              <span class="st">"response is not monotone under this classification convention"</span>)</span>
+<span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    lo, hi <span class="op">=</span> <span class="bu">max</span>(stationary), <span class="bu">min</span>(moving)</span>
+<span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> result(<span class="st">"bracketed"</span>,</span>
+<span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                  <span class="ss">f"transition bracketed to width </span><span class="sc">{</span>hi <span class="op">-</span> lo<span class="sc">:.6g}</span><span class="ss"> &lt;= tol=</span><span class="sc">{</span>tol<span class="sc">:g}</span><span class="ss">; "</span></span>
+<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                  <span class="ss">f"</span><span class="sc">{</span>verified<span class="sc">}</span><span class="ss"> verification samples consistent"</span>,</span>
+<span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                  tol_ok<span class="op">=</span>tol_ok)</span>
+<span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-111"><a href="#cb6-111" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> build_parser() <span class="op">-&gt;</span> argparse.ArgumentParser:</span>
+<span id="cb6-112"><a href="#cb6-112" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p <span class="op">=</span> argparse.ArgumentParser(description<span class="op">=</span>__doc__,</span>
+<span id="cb6-113"><a href="#cb6-113" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                                formatter_class<span class="op">=</span>argparse.RawDescriptionHelpFormatter)</span>
+<span id="cb6-114"><a href="#cb6-114" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"pe_start"</span>, nargs<span class="op">=</span><span class="st">"?"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">1.0</span>,</span>
+<span id="cb6-115"><a href="#cb6-115" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"starting Pe (default 1.0)"</span>)</span>
+<span id="cb6-116"><a href="#cb6-116" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"step"</span>, nargs<span class="op">=</span><span class="st">"?"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.5</span>,</span>
+<span id="cb6-117"><a href="#cb6-117" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"initial bracketing step (default 0.5); doubles each expansion"</span>)</span>
+<span id="cb6-118"><a href="#cb6-118" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--tol"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.005</span>,</span>
+<span id="cb6-119"><a href="#cb6-119" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"stop when the bracket width is &lt;= tol (default 0.005)"</span>)</span>
+<span id="cb6-120"><a href="#cb6-120" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--pe-min"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">0.001</span>)</span>
+<span id="cb6-121"><a href="#cb6-121" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--pe-max"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">100.0</span>)</span>
+<span id="cb6-122"><a href="#cb6-122" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--max-runs"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">60</span>,</span>
+<span id="cb6-123"><a href="#cb6-123" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"hard cap on the number of simulations (default 60)"</span>)</span>
+<span id="cb6-124"><a href="#cb6-124" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--verify"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb6-125"><a href="#cb6-125" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"extra samples per side outside the converged bracket used to check "</span></span>
+<span id="cb6-126"><a href="#cb6-126" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                        <span class="st">"monotonicity (default 1)"</span>)</span>
+<span id="cb6-127"><a href="#cb6-127" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--base"</span>, default<span class="op">=</span><span class="st">"default.params"</span>,</span>
+<span id="cb6-128"><a href="#cb6-128" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"base parameter file copied into every case (default default.params)"</span>)</span>
+<span id="cb6-129"><a href="#cb6-129" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--case-start"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">2000</span>,</span>
+<span id="cb6-130"><a href="#cb6-130" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"CaseNo of the first scan case; increments by one per run (default 2000)"</span>)</span>
+<span id="cb6-131"><a href="#cb6-131" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--tmax"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">50.0</span>,</span>
+<span id="cb6-132"><a href="#cb6-132" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"observation horizon written into every case (default 50)"</span>)</span>
+<span id="cb6-133"><a href="#cb6-133" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--tsnap"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">1.0</span>,</span>
+<span id="cb6-134"><a href="#cb6-134" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"snapshot interval written into every case (default 1)"</span>)</span>
+<span id="cb6-135"><a href="#cb6-135" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--max-level"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">9</span>,</span>
+<span id="cb6-136"><a href="#cb6-136" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"MAXlevel written into every case (default 9)"</span>)</span>
+<span id="cb6-137"><a href="#cb6-137" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--threshold"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">float</span>, default<span class="op">=</span><span class="fl">1.0</span>,</span>
+<span id="cb6-138"><a href="#cb6-138" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"centroid displacement, in drop radii, that counts as MOVED (default 1)"</span>)</span>
+<span id="cb6-139"><a href="#cb6-139" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--exec"</span>, default<span class="op">=</span><span class="st">"dropMove.c"</span>,</span>
+<span id="cb6-140"><a href="#cb6-140" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"simulation source in simulationCases/ (default dropMove.c)"</span>)</span>
+<span id="cb6-141"><a href="#cb6-141" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--threads"</span>, <span class="bu">type</span><span class="op">=</span><span class="bu">int</span>, default<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb6-142"><a href="#cb6-142" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"OpenMP threads per case passed to runSimulation.sh (default 1)"</span>)</span>
+<span id="cb6-143"><a href="#cb6-143" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    p.add_argument(<span class="st">"--tag"</span>, default<span class="op">=</span><span class="st">"pescan"</span>,</span>
+<span id="cb6-144"><a href="#cb6-144" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                   <span class="bu">help</span><span class="op">=</span><span class="st">"name of the scan; results go to simulationCases/pescan-&lt;tag&gt;/ (default pescan)"</span>)</span>
+<span id="cb6-145"><a href="#cb6-145" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> p</span>
+<span id="cb6-146"><a href="#cb6-146" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-147"><a href="#cb6-147" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-148"><a href="#cb6-148" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="kw">def</span> main(argv: Optional[List[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span>:</span>
+<span id="cb6-149"><a href="#cb6-149" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    args <span class="op">=</span> build_parser().parse_args(argv)</span>
+<span id="cb6-150"><a href="#cb6-150" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> args.case_start <span class="op">&lt;</span> <span class="dv">1000</span>:</span>
+<span id="cb6-151"><a href="#cb6-151" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="st">"--case-start must be &gt;= 1000 (runner convention)"</span>, <span class="bu">file</span><span class="op">=</span>sys.stderr)</span>
+<span id="cb6-152"><a href="#cb6-152" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="dv">2</span></span>
+<span id="cb6-153"><a href="#cb6-153" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> args.threads <span class="op">&lt;</span> <span class="dv">1</span>:</span>
+<span id="cb6-154"><a href="#cb6-154" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="st">"--threads must be a positive integer"</span>, <span class="bu">file</span><span class="op">=</span>sys.stderr)</span>
+<span id="cb6-155"><a href="#cb6-155" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="dv">2</span></span>
+<span id="cb6-156"><a href="#cb6-156" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    base <span class="op">=</span> Path(args.base)</span>
+<span id="cb6-157"><a href="#cb6-157" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="kw">not</span> base.is_absolute():</span>
+<span id="cb6-158"><a href="#cb6-158" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        base <span class="op">=</span> REPO_ROOT <span class="op">/</span> base</span>
+<span id="cb6-159"><a href="#cb6-159" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> <span class="kw">not</span> base.is_file():</span>
+<span id="cb6-160"><a href="#cb6-160" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"base parameter file not found: </span><span class="sc">{</span>base<span class="sc">}</span><span class="ss">"</span>, <span class="bu">file</span><span class="op">=</span>sys.stderr)</span>
+<span id="cb6-161"><a href="#cb6-161" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="cf">return</span> <span class="dv">2</span></span>
+<span id="cb6-162"><a href="#cb6-162" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    scan_dir <span class="op">=</span> REPO_ROOT <span class="op">/</span> <span class="st">"simulationCases"</span> <span class="op">/</span> <span class="ss">f"pescan-</span><span class="sc">{</span>args<span class="sc">.</span>tag<span class="sc">}</span><span class="ss">"</span></span>
+<span id="cb6-163"><a href="#cb6-163" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    scan_dir.mkdir(parents<span class="op">=</span><span class="va">True</span>, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-164"><a href="#cb6-164" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    results_path <span class="op">=</span> scan_dir <span class="op">/</span> <span class="st">"results.json"</span></span>
+<span id="cb6-165"><a href="#cb6-165" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-166"><a href="#cb6-166" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    classify <span class="op">=</span> make_runner_classifier(base, args.case_start, args.tmax, args.tsnap,</span>
+<span id="cb6-167"><a href="#cb6-167" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                                      args.max_level, args.threshold, args.<span class="bu">exec</span>,</span>
+<span id="cb6-168"><a href="#cb6-168" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                                      args.threads, scan_dir)</span>
+<span id="cb6-169"><a href="#cb6-169" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    result <span class="op">=</span> find_transition(classify, args.pe_start, args.step, args.tol,</span>
+<span id="cb6-170"><a href="#cb6-170" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                             args.pe_min, args.pe_max, args.max_runs,</span>
+<span id="cb6-171"><a href="#cb6-171" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                             verify<span class="op">=</span>args.verify)</span>
+<span id="cb6-172"><a href="#cb6-172" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-173"><a href="#cb6-173" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">try</span>:</span>
+<span id="cb6-174"><a href="#cb6-174" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        base_label <span class="op">=</span> <span class="bu">str</span>(base.relative_to(REPO_ROOT))</span>
+<span id="cb6-175"><a href="#cb6-175" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">except</span> <span class="pp">ValueError</span>:</span>
+<span id="cb6-176"><a href="#cb6-176" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        base_label <span class="op">=</span> <span class="bu">str</span>(base)</span>
+<span id="cb6-177"><a href="#cb6-177" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    payload <span class="op">=</span> result.to_dict()</span>
+<span id="cb6-178"><a href="#cb6-178" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    payload[<span class="st">"convention"</span>] <span class="op">=</span> {</span>
+<span id="cb6-179"><a href="#cb6-179" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">"tmax"</span>: args.tmax, <span class="st">"threshold"</span>: args.threshold, <span class="st">"MAXlevel"</span>: args.max_level,</span>
+<span id="cb6-180"><a href="#cb6-180" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">"tsnap"</span>: args.tsnap, <span class="st">"pe_min"</span>: args.pe_min, <span class="st">"pe_max"</span>: args.pe_max,</span>
+<span id="cb6-181"><a href="#cb6-181" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">"tol"</span>: args.tol, <span class="st">"exec"</span>: args.<span class="bu">exec</span>, <span class="st">"base_params"</span>: base_label,</span>
+<span id="cb6-182"><a href="#cb6-182" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="st">"case_start"</span>: args.case_start,</span>
+<span id="cb6-183"><a href="#cb6-183" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    }</span>
+<span id="cb6-184"><a href="#cb6-184" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    results_path.write_text(json.dumps(payload, indent<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb6-185"><a href="#cb6-185" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-186"><a href="#cb6-186" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="bu">print</span>()</span>
+<span id="cb6-187"><a href="#cb6-187" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="bu">print</span>(<span class="ss">f"Outcome: </span><span class="sc">{</span>result<span class="sc">.</span>outcome<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-188"><a href="#cb6-188" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="bu">print</span>(<span class="ss">f"Reason:  </span><span class="sc">{</span>result<span class="sc">.</span>reason<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-189"><a href="#cb6-189" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> result.pe_lo <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb6-190"><a href="#cb6-190" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"Largest stationary Pe: </span><span class="sc">{</span>result<span class="sc">.</span>pe_lo<span class="sc">:.6g}</span><span class="ss">"</span>)</span>
+<span id="cb6-191"><a href="#cb6-191" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> result.pe_hi <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb6-192"><a href="#cb6-192" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"Smallest moving Pe:    </span><span class="sc">{</span>result<span class="sc">.</span>pe_hi<span class="sc">:.6g}</span><span class="ss">"</span>)</span>
+<span id="cb6-193"><a href="#cb6-193" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">if</span> result.outcome <span class="op">==</span> <span class="st">"bracketed"</span>:</span>
+<span id="cb6-194"><a href="#cb6-194" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>        <span class="bu">print</span>(<span class="ss">f"Finite-time transition interval (tmax=</span><span class="sc">{</span>args<span class="sc">.</span>tmax<span class="sc">:g}</span><span class="ss">, threshold=</span><span class="sc">{</span>args<span class="sc">.</span>threshold<span class="sc">:g}</span><span class="ss">, "</span></span>
+<span id="cb6-195"><a href="#cb6-195" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>              <span class="ss">f"MAXlevel=</span><span class="sc">{</span>args<span class="sc">.</span>max_level<span class="sc">}</span><span class="ss">): [</span><span class="sc">{</span>result<span class="sc">.</span>pe_lo<span class="sc">:.6g}</span><span class="ss">, </span><span class="sc">{</span>result<span class="sc">.</span>pe_hi<span class="sc">:.6g}</span><span class="ss">], "</span></span>
+<span id="cb6-196"><a href="#cb6-196" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>              <span class="ss">f"width </span><span class="sc">{</span>result<span class="sc">.</span>width<span class="sc">:.6g}</span><span class="ss">"</span>)</span>
+<span id="cb6-197"><a href="#cb6-197" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="bu">print</span>(<span class="ss">f"Runs: </span><span class="sc">{</span><span class="bu">len</span>(result.samples)<span class="sc">}</span><span class="ss">; results written to </span><span class="sc">{</span>results_path<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-198"><a href="#cb6-198" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="cf">return</span> <span class="dv">0</span> <span class="cf">if</span> result.outcome <span class="op">==</span> <span class="st">"bracketed"</span> <span class="kw">and</span> result.tolerance_reached <span class="cf">else</span> <span class="dv">1</span></span>
+<span id="cb6-199"><a href="#cb6-199" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-200"><a href="#cb6-200" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb6-201"><a href="#cb6-201" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">"__main__"</span>:</span>
+<span id="cb6-202"><a href="#cb6-202" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    sys.exit(main())</span></code></pre></div></div>
+
             </div>
         </main>
 

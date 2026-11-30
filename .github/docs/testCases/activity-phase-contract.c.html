@@ -59,20 +59,20 @@
       --color-primary: #0066cc;
       --color-secondary: #036;
       --color-accent: #0099ff;
-
+      
       /* UI elements */
       --color-header-bg: #f5f5f5;
       --color-footer-bg: #2d2e33;
       --color-border: #e0e0e0;
       --color-input-bg: #f9f9f9;
-
+      
       /* Component colors */
       --color-preloader-bg: #ffffff;
       --color-loader: #0066cc;
       --color-card-bg: #ffffff;
       --color-code-bg: #f5f5f5;
     }
-
+    
     /* Dark theme variables applied via media query when JS is disabled */
     @media (prefers-color-scheme: dark) {
       :root:not(.theme-set) {
@@ -82,13 +82,13 @@
         --color-primary: #4d9fff;
         --color-secondary: #88ccff;
         --color-accent: #00bfff;
-
+        
         /* UI elements - dark mode */
         --color-header-bg: #121212;
         --color-footer-bg: #121212;
         --color-border: #333;
         --color-input-bg: #2d2d2d;
-
+        
         /* Component colors - dark mode */
         --color-preloader-bg: #1a1a1a;
         --color-loader: #4d9fff;
@@ -96,7 +96,7 @@
         --color-code-bg: #2d2d2d;
       }
     }
-
+    
     /* When JS sets the theme explicitly via data attribute */
     [data-theme="dark"] {
       /* Base colors - dark mode */
@@ -105,36 +105,36 @@
       --color-primary: #4d9fff;
       --color-secondary: #88ccff;
       --color-accent: #00bfff;
-
+      
       /* UI elements - dark mode */
       --color-header-bg: #121212;
       --color-footer-bg: #121212;
       --color-border: #333;
       --color-input-bg: #2d2d2d;
-
+      
       /* Component colors - dark mode */
       --color-preloader-bg: #1a1a1a;
       --color-loader: #4d9fff;
       --color-card-bg: #222;
       --color-code-bg: #2d2d2d;
     }
-
+    
     /* Prevent transition flashes during initial load */
     html:not(.transitions-enabled) * {
       transition: none !important;
     }
-
+    
     /* Apply theme to preloader and early elements */
     #preloader {
       background-color: var(--color-preloader-bg);
       color: var(--color-text);
     }
-
+    
     #loader {
       border-color: var(--color-loader);
       border-top-color: transparent;
     }
-
+    
     /* Noscript warning */
     .noscript-warning {
       background-color: var(--color-primary);
@@ -147,7 +147,7 @@
       right: 0;
       z-index: 1000;
     }
-
+    
     /* Theme indicator for no-JS */
     .theme-indicator {
       padding: 5px 10px;
@@ -156,12 +156,12 @@
       color: var(--color-text);
       text-align: center;
     }
-
+    
     /* Hide JS-only elements when no JS */
     .no-js .js-only {
       display: none !important;
     }
-
+    
     /* Show no-JS alternatives */
     .js .no-js-only {
       display: none !important;
@@ -172,7 +172,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="base-url" content="..">
   <title>testCases/activity-phase-contract.c | ActiveDrops</title>
-
+  
   <!-- Critical CSS for fastest paint -->
   <style>
       .s-intro__title {
@@ -182,19 +182,19 @@
       .s-header {
           visibility: visible;
       }
-
+      
       /* Ensure theme toggle properly styled immediately */
       .theme-toggle {
           background-color: var(--color-background);
           color: var(--color-text);
       }
-
+      
       /* Control SVG visibility based on theme */
       [data-theme="dark"] .theme-toggle-icon.sun,
       :root:not([data-theme="dark"]) .theme-toggle-icon.moon {
           display: block;
       }
-
+      
       [data-theme="dark"] .theme-toggle-icon.moon,
       :root:not([data-theme="dark"]) .theme-toggle-icon.sun {
           display: none;
@@ -258,7 +258,7 @@
   <!-- MathJax safe mode with links off: maths in page text cannot create links of any kind -->
   <script>window.MathJax = {loader: {load: ['ui/safe']}, options: {safeOptions: {allow: {URLs: 'none'}}}};</script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha384-Wuix6BuhrWbjDBs24bXrjf4ZQ5aFeFWBuKkFekO2t8xFU0iNaLQfp2K6/1Nxveei" crossorigin="anonymous" id="MathJax-script"></script>
-
+  
   <!-- Optimize page load performance -->
   <script>
     // Preconnect to critical domains
@@ -266,21 +266,21 @@
       'https://cdnjs.cloudflare.com',
       'https://cdn.jsdelivr.net'
     ];
-
+    
     preconnectDomains.forEach(domain => {
       const link = document.createElement('link');
       link.rel = 'preconnect';
       link.href = domain;
       link.crossOrigin = 'anonymous';
       document.head.appendChild(link);
-
+      
       // Also add DNS prefetch as fallback
       const dnsLink = document.createElement('link');
       dnsLink.rel = 'dns-prefetch';
       dnsLink.href = domain;
       document.head.appendChild(dnsLink);
     });
-
+    
     // Detect when document is fully loaded to remove preloader
     window.addEventListener('load', function() {
       const preloader = document.getElementById('preloader');
@@ -307,11 +307,11 @@
         document.head.appendChild(link);
         return link;
       }
-
+      
       // Check if we're on localhost
       if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         // Use hardcoded version numbers for reliable loading
-
+        
         // Load Font Awesome using multiple CDNs to maximize reliability for local development
         loadStylesheet('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css');
         // Backup CDN if the first one fails
@@ -332,7 +332,7 @@
       // Mark page as JS-enabled and manage transitions
       document.documentElement.classList.remove('no-js');
       document.documentElement.classList.add('js');
-
+      
       // Allow CSS transitions after initial load to prevent transition flashes
       window.addEventListener('DOMContentLoaded', () => {
           setTimeout(() => {
@@ -340,6 +340,7 @@
           }, 100); // Short delay to ensure DOM is ready
       });
   </script>
+  <meta name="comphy-docs-sanitiser" content="1">
 </head>
 <body id="top">
 <script>
@@ -423,100 +424,99 @@ window.baseDomain = "https://comphy-lab.org/ActiveDrops";
 
         <!-- Main content -->
         <main class="content">
-
+            
             <div class="page-content">
-
+                
                                 <h1 class="page-title">testCases/activity-phase-contract.c</h1>
-
-
+                
+                                
                                 <div class="raw-file-button-container">
                     <a href="https://github.com/comphy-lab/ActiveDrops/raw/main/testCases/activity-phase-contract.c" class="raw-file-button" target="_blank" rel="noopener noreferrer">
                         <i class="fa-brands fa-github"></i> See raw file
                     </a>
                 </div>
+                
+                <h1 id="activity-tracer-phase-assignment">Activity tracer phase
+assignment</h1>
+<p>Exercise the production activity event with both parent concentration
+phase flags. The temporary fields must represent the two complementary
+VOF phases. Uniform concentration must survive a nonzero translation of
+the interface with activity and diffusion disabled.</p>
+<div class="code-block-container"><div class="code-block-container"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/grid/quadtree.h" title="Link to Basilisk source for grid/quadtree.h" rel="noopener noreferrer"><span class="im">"grid/quadtree.h"</span></a></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/run.h" title="Link to Basilisk source for run.h" rel="noopener noreferrer"><span class="im">"run.h"</span></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/vof.h" title="Link to Basilisk source for vof.h" rel="noopener noreferrer"><span class="im">"vof.h"</span></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>scalar f<span class="op">[],</span> <span class="op">*</span> interfaces <span class="op">=</span> <span class="op">{</span>f<span class="op">};</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>scalar p<span class="op">[];</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>face vector uf<span class="op">[];</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="pp">#include </span><a href="../src-local/activity.h.html" title="Link to local documentation for activity.h" rel="noopener noreferrer"><span class="im">"activity.h"</span></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>scalar concentration<span class="op">[],</span> <span class="op">*</span> stracers <span class="op">=</span> <span class="op">{</span>concentration<span class="op">};</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">static</span> <span class="dt">int</span> failed <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="dt">int</span> main<span class="op">()</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  init_grid<span class="op">(</span><span class="dv">32</span><span class="op">);</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  periodic<span class="op">(</span>right<span class="op">);</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  periodic<span class="op">(</span>top<span class="op">);</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  run<span class="op">();</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> failed<span class="op">;</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>event init <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">{</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="dt">const</span> <span class="dt">double</span> uniform <span class="op">=</span> <span class="fl">2.75</span><span class="op">;</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  dt <span class="op">=</span> <span class="fl">0.2</span><span class="op">/</span><span class="fl">32.</span><span class="op">;</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  concentration<span class="op">.</span>A <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  concentration<span class="op">.</span>D <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  scalar before<span class="op">[];</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> inverse <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> inverse <span class="op">&lt;</span> <span class="dv">2</span><span class="op">;</span> inverse<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    concentration<span class="op">.</span>inverse <span class="op">=</span> inverse<span class="op">;</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fraction<span class="op">(</span>f<span class="op">,</span> min<span class="op">(</span>x <span class="op">-</span> <span class="fl">0.213</span><span class="op">,</span> <span class="fl">0.713</span> <span class="op">-</span> x<span class="op">));</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    foreach<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      concentration<span class="op">[]</span> <span class="op">=</span> uniform<span class="op">;</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      before<span class="op">[]</span> <span class="op">=</span> f<span class="op">[];</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="op">}</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    foreach_face<span class="op">()</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      uf<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    boundary<span class="op">({</span>concentration<span class="op">,</span> f<span class="op">,</span> uf<span class="op">});</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="co">/* Invoke the production allocation event and a zero-velocity VOF sweep. */</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    event<span class="op">(</span><span class="st">"vof"</span><span class="op">);</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    scalar first <span class="op">=</span> concentration<span class="op">.</span>phi1<span class="op">,</span> second <span class="op">=</span> concentration<span class="op">.</span>phi2<span class="op">;</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">int</span> flag_error <span class="op">=</span> first<span class="op">.</span>inverse <span class="op">||</span> <span class="op">!</span>second<span class="op">.</span>inverse<span class="op">;</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> split_error <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>split_error<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      split_error <span class="op">=</span> max<span class="op">(</span>split_error<span class="op">,</span> fabs<span class="op">(</span>first<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">*</span>f<span class="op">[]));</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      split_error <span class="op">=</span> max<span class="op">(</span>split_error<span class="op">,</span> fabs<span class="op">(</span>second<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">*(</span><span class="fl">1.</span> <span class="op">-</span> f<span class="op">[])));</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="op">}</span></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    foreach_face<span class="op">(</span>x<span class="op">)</span></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      uf<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> <span class="fl">1.</span><span class="op">;</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    boundary<span class="op">({</span>uf<span class="op">});</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    vof_advection<span class="op">(</span>interfaces<span class="op">,</span> inverse<span class="op">);</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> sum_error <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> displacement <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>sum_error<span class="op">)</span> reduction<span class="op">(</span>max<span class="op">:</span>displacement<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      sum_error <span class="op">=</span> max<span class="op">(</span>sum_error<span class="op">,</span> fabs<span class="op">(</span>first<span class="op">[]</span> <span class="op">+</span> second<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">));</span></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      displacement <span class="op">=</span> max<span class="op">(</span>displacement<span class="op">,</span> fabs<span class="op">(</span>f<span class="op">[]</span> <span class="op">-</span> before<span class="op">[]));</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="op">}</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    event<span class="op">(</span><span class="st">"tracer_diffusion"</span><span class="op">);</span></span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">double</span> reconstructed_error <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>reconstructed_error<span class="op">))</span></span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      reconstructed_error <span class="op">=</span> max<span class="op">(</span>reconstructed_error<span class="op">,</span></span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>                                fabs<span class="op">(</span>concentration<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">));</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    <span class="dt">int</span> bad <span class="op">=</span> flag_error <span class="op">||</span> split_error <span class="op">&gt;</span> <span class="fl">1e-12</span> <span class="op">||</span> sum_error <span class="op">&gt;</span> <span class="fl">1e-12</span> <span class="op">||</span></span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>      reconstructed_error <span class="op">&gt;</span> <span class="fl">1e-12</span> <span class="op">||</span> displacement <span class="op">&lt;</span> <span class="fl">0.1</span> <span class="op">||</span> f<span class="op">.</span>tracers <span class="op">!=</span> NULL<span class="op">;</span></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    failed <span class="op">|=</span> bad<span class="op">;</span></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>    fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">"activity inverse=</span><span class="sc">%d</span><span class="st"> flag_error=</span><span class="sc">%d</span><span class="st"> split_error=</span><span class="sc">%g</span><span class="st"> "</span></span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            <span class="st">"sum_error=</span><span class="sc">%g</span><span class="st"> reconstructed_error=</span><span class="sc">%g</span><span class="st"> displacement=</span><span class="sc">%g\n</span><span class="st">"</span><span class="op">,</span></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            inverse<span class="op">,</span> flag_error<span class="op">,</span> split_error<span class="op">,</span> sum_error<span class="op">,</span></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>            reconstructed_error<span class="op">,</span> displacement<span class="op">);</span></span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="op">}</span></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">"</span><span class="sc">%s</span><span class="st">: activity phase contracts</span><span class="sc">\n</span><span class="st">"</span><span class="op">,</span> failed <span class="op">?</span> <span class="st">"FAIL"</span> <span class="op">:</span> <span class="st">"PASS"</span><span class="op">);</span></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a>  <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1" rel="noopener noreferrer"></a><span class="op">}</span></span></code></pre></div></div>
 
-                <h1 id="activity-tracer-phase-assignment">Activity
-                tracer phase assignment</h1>
-                <p>Exercise the production activity event with both
-                parent concentration phase flags. The temporary fields
-                must represent the two complementary VOF phases. Uniform
-                concentration must survive a nonzero translation of the
-                interface with activity and diffusion disabled.</p>
-                <div class="code-block-container"><div class="code-block-container"><pre
-                class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/grid/quadtree.h" title="Link to Basilisk source for grid/quadtree.h"><span class="im">"grid/quadtree.h"</span></a></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/run.h" title="Link to Basilisk source for run.h"><span class="im">"run.h"</span></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="https://basilisk.fr/src/vof.h" title="Link to Basilisk source for vof.h"><span class="im">"vof.h"</span></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>scalar f<span class="op">[],</span> <span class="op">*</span> interfaces <span class="op">=</span> <span class="op">{</span>f<span class="op">};</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>scalar p<span class="op">[];</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>face vector uf<span class="op">[];</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><a href="../src-local/activity.h.html" title="Link to local documentation for activity.h"><span class="im">"activity.h"</span></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>scalar concentration<span class="op">[],</span> <span class="op">*</span> stracers <span class="op">=</span> <span class="op">{</span>concentration<span class="op">};</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> failed <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">()</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  init_grid<span class="op">(</span><span class="dv">32</span><span class="op">);</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  periodic<span class="op">(</span>right<span class="op">);</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  periodic<span class="op">(</span>top<span class="op">);</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  run<span class="op">();</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> failed<span class="op">;</span></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>event init <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  <span class="dt">const</span> <span class="dt">double</span> uniform <span class="op">=</span> <span class="fl">2.75</span><span class="op">;</span></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  dt <span class="op">=</span> <span class="fl">0.2</span><span class="op">/</span><span class="fl">32.</span><span class="op">;</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>  concentration<span class="op">.</span>A <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>  concentration<span class="op">.</span>D <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  scalar before<span class="op">[];</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> inverse <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> inverse <span class="op">&lt;</span> <span class="dv">2</span><span class="op">;</span> inverse<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    concentration<span class="op">.</span>inverse <span class="op">=</span> inverse<span class="op">;</span></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    fraction<span class="op">(</span>f<span class="op">,</span> min<span class="op">(</span>x <span class="op">-</span> <span class="fl">0.213</span><span class="op">,</span> <span class="fl">0.713</span> <span class="op">-</span> x<span class="op">));</span></span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    foreach<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>      concentration<span class="op">[]</span> <span class="op">=</span> uniform<span class="op">;</span></span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>      before<span class="op">[]</span> <span class="op">=</span> f<span class="op">[];</span></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    foreach_face<span class="op">()</span></span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>      uf<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    boundary<span class="op">({</span>concentration<span class="op">,</span> f<span class="op">,</span> uf<span class="op">});</span></span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="co">/* Invoke the production allocation event and a zero-velocity VOF sweep. */</span></span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    event<span class="op">(</span><span class="st">&quot;vof&quot;</span><span class="op">);</span></span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    scalar first <span class="op">=</span> concentration<span class="op">.</span>phi1<span class="op">,</span> second <span class="op">=</span> concentration<span class="op">.</span>phi2<span class="op">;</span></span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> flag_error <span class="op">=</span> first<span class="op">.</span>inverse <span class="op">||</span> <span class="op">!</span>second<span class="op">.</span>inverse<span class="op">;</span></span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> split_error <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>split_error<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>      split_error <span class="op">=</span> max<span class="op">(</span>split_error<span class="op">,</span> fabs<span class="op">(</span>first<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">*</span>f<span class="op">[]));</span></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>      split_error <span class="op">=</span> max<span class="op">(</span>split_error<span class="op">,</span> fabs<span class="op">(</span>second<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">*(</span><span class="fl">1.</span> <span class="op">-</span> f<span class="op">[])));</span></span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>    foreach_face<span class="op">(</span>x<span class="op">)</span></span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>      uf<span class="op">.</span>x<span class="op">[]</span> <span class="op">=</span> <span class="fl">1.</span><span class="op">;</span></span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>    boundary<span class="op">({</span>uf<span class="op">});</span></span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>    vof_advection<span class="op">(</span>interfaces<span class="op">,</span> inverse<span class="op">);</span></span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> sum_error <span class="op">=</span> <span class="fl">0.</span><span class="op">,</span> displacement <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>    foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>sum_error<span class="op">)</span> reduction<span class="op">(</span>max<span class="op">:</span>displacement<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>      sum_error <span class="op">=</span> max<span class="op">(</span>sum_error<span class="op">,</span> fabs<span class="op">(</span>first<span class="op">[]</span> <span class="op">+</span> second<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">));</span></span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>      displacement <span class="op">=</span> max<span class="op">(</span>displacement<span class="op">,</span> fabs<span class="op">(</span>f<span class="op">[]</span> <span class="op">-</span> before<span class="op">[]));</span></span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>    event<span class="op">(</span><span class="st">&quot;tracer_diffusion&quot;</span><span class="op">);</span></span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> reconstructed_error <span class="op">=</span> <span class="fl">0.</span><span class="op">;</span></span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>    foreach<span class="op">(</span>reduction<span class="op">(</span>max<span class="op">:</span>reconstructed_error<span class="op">))</span></span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>      reconstructed_error <span class="op">=</span> max<span class="op">(</span>reconstructed_error<span class="op">,</span></span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>                                fabs<span class="op">(</span>concentration<span class="op">[]</span> <span class="op">-</span> uniform<span class="op">));</span></span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> bad <span class="op">=</span> flag_error <span class="op">||</span> split_error <span class="op">&gt;</span> <span class="fl">1e-12</span> <span class="op">||</span> sum_error <span class="op">&gt;</span> <span class="fl">1e-12</span> <span class="op">||</span></span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>      reconstructed_error <span class="op">&gt;</span> <span class="fl">1e-12</span> <span class="op">||</span> displacement <span class="op">&lt;</span> <span class="fl">0.1</span> <span class="op">||</span> f<span class="op">.</span>tracers <span class="op">!=</span> NULL<span class="op">;</span></span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>    failed <span class="op">|=</span> bad<span class="op">;</span></span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>    fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">&quot;activity inverse=</span><span class="sc">%d</span><span class="st"> flag_error=</span><span class="sc">%d</span><span class="st"> split_error=</span><span class="sc">%g</span><span class="st"> &quot;</span></span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;sum_error=</span><span class="sc">%g</span><span class="st"> reconstructed_error=</span><span class="sc">%g</span><span class="st"> displacement=</span><span class="sc">%g\n</span><span class="st">&quot;</span><span class="op">,</span></span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a>            inverse<span class="op">,</span> flag_error<span class="op">,</span> split_error<span class="op">,</span> sum_error<span class="op">,</span></span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>            reconstructed_error<span class="op">,</span> displacement<span class="op">);</span></span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
-<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>  fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">&quot;</span><span class="sc">%s</span><span class="st">: activity phase contracts</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span> failed <span class="op">?</span> <span class="st">&quot;FAIL&quot;</span> <span class="op">:</span> <span class="st">&quot;PASS&quot;</span><span class="op">);</span></span>
-<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></div>
             </div>
         </main>
 
